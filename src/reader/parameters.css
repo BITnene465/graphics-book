@@ -1,0 +1,353 @@
+/* 预设是整幅图的入口。细线标出参数仍与预设相符的状态。 */
+.figure-examples {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: -6px 0 15px;
+}
+:is(.figure-examples, .figure-panel-tabs, .scene-inspector-tabs) button {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 2px;
+  color: var(--exp-muted);
+  font: 500 13px/1.35 var(--sans);
+  white-space: nowrap;
+  transition: color 0.16s;
+}
+:is(.figure-examples, .figure-panel-tabs, .scene-inspector-tabs) button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.18s ease-out;
+}
+:is(.figure-examples, .figure-panel-tabs, .scene-inspector-tabs) button:hover {
+  color: var(--blue);
+}
+:is(.figure-examples, .figure-panel-tabs, .scene-inspector-tabs) button[aria-pressed='true'] {
+  color: var(--accent);
+}
+:is(.figure-examples, .figure-panel-tabs, .scene-inspector-tabs)
+  button[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+.scene-inspector-tabs button,
+.figure-panel-tabs button {
+  flex: 1;
+}
+.figure-examples .tool-icon {
+  width: 20px;
+  height: 20px;
+}
+.figure-study:not(.wide-plot) .figure-controls:has(> :nth-child(5)) {
+  gap: 12px;
+  padding-block: 6px;
+}
+.figure-control {
+  min-width: 0;
+  font: 500 13px/1.5 var(--sans);
+  color: #384258;
+}
+.parameter-name {
+  display: flex;
+  align-items: center;
+  min-height: 23px;
+  gap: 3px;
+}
+.parameter-name .number-field,
+.cs-free .number-field {
+  font: 500 13px/1.35 var(--mono);
+  width: 7.8ch;
+  padding: 2px 3px;
+  margin: 0 0 0 auto;
+  border-radius: 4px;
+}
+:is(.parameter-name, .cs-free) .number-field[readonly] {
+  color: var(--accent);
+  background: transparent;
+}
+:is(.parameter-name, .cs-free) .number-field[readonly]:hover {
+  border-color: transparent;
+  background: #eef2ff;
+}
+.parameter-name:has(+ :is(.figure-segments, .parameter-scale)) {
+  margin-bottom: 6px;
+}
+
+/* 滑轨的视觉线宽和可拖动区域相互独立。 */
+:is(.figure-control, .figure-timeline, .cs-free) input[type='range'] {
+  appearance: none;
+  display: block;
+  height: 30px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  background:
+    linear-gradient(90deg, var(--accent) var(--range), #d3d9e4 var(--range)) center / 100% 2px
+      no-repeat,
+    linear-gradient(90deg, #b2bdcd 1px, transparent 1px) 0 calc(50% + 8px) / 10% 4px repeat-x;
+}
+:is(.figure-control, .figure-timeline, .cs-free) input[type='range']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:is(.figure-control, .figure-timeline, .cs-free) input::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 17px;
+  border: none;
+  border-radius: 2px;
+  background: var(--blue);
+  box-shadow: 0 1px 4px #203e7c38;
+  transition: box-shadow 0.15s;
+}
+:is(.figure-control, .figure-timeline, .cs-free) input::-moz-range-thumb {
+  width: 5px;
+  height: 17px;
+  border: none;
+  border-radius: 2px;
+  background: var(--blue);
+  box-shadow: 0 1px 4px #203e7c38;
+}
+:is(.figure-control, .figure-timeline, .cs-free) input:is(:hover, :active)::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px #254ed620;
+}
+
+/* 连续选项共用一个底托。长名称可自动换行。 */
+.figure-segments,
+.scene-toolbar :is(.scene-display, .scene-projection) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: #eef1f6;
+  box-shadow: inset 0 0 0 1px #19264208;
+  border-radius: 8px;
+}
+:where(.figure-layout, .scene-inspector) .figure-segments:has(button:nth-child(4):last-child) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.figure-segments button,
+.scene-toolbar :is(.scene-display, .scene-projection) button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  border: none;
+  padding: 5px 9px;
+  border-radius: 5px;
+  color: var(--exp-muted);
+  font: 500 12px/1.45 var(--sans);
+  min-height: 29px;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.figure-segments button:hover,
+.scene-toolbar button:hover {
+  color: var(--blue);
+}
+.figure-segments button[aria-pressed='true'],
+.scene-toolbar :is(.scene-display, .scene-projection) button[aria-pressed='true'] {
+  color: var(--blue);
+  background: white;
+  box-shadow:
+    inset 0 1px white,
+    0 1px 3px #141c322b;
+}
+.parameter-scale {
+  display: flex;
+  touch-action: pan-y;
+  user-select: none;
+}
+.parameter-scale button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  padding: 5px 0 0;
+  min-height: 38px;
+  color: var(--exp-muted);
+  font: 13px/1.35 var(--mono);
+  transition: color 0.16s;
+  touch-action: pan-y;
+}
+.parameter-scale button::after {
+  content: '';
+  width: 100%;
+  height: 2px;
+  background: #e0e4ec;
+}
+.parameter-scale button:hover {
+  color: var(--blue);
+}
+.parameter-scale button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.parameter-scale button[aria-pressed='true']::after {
+  background: currentColor;
+}
+.sample-scale svg {
+  width: 32px;
+  max-width: 100%;
+  height: 32px;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+.preset-wave {
+  width: 62px;
+  height: 24px;
+  fill: #8895ab;
+  color: #9ea9ba;
+}
+[aria-pressed='true'] .preset-wave,
+button:hover .preset-wave {
+  fill: #ca7a00;
+  color: var(--blue);
+}
+.figure-examples:has(.preset-wave) button {
+  min-height: 54px;
+  gap: 10px;
+}
+.figure-viewport-bar [data-action='view-home'] {
+  font: 12px var(--mono);
+  min-width: 54px;
+}
+.parameter-switch,
+.tt-switches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  min-height: 36px;
+  text-align: left;
+}
+.parameter-switch {
+  width: 100%;
+}
+.parameter-switch i,
+.tt-switches i {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 32px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #a6afc0;
+  transition: background 0.18s;
+}
+.parameter-switch i::before,
+.tt-switches i::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px #0005;
+  transition: transform 0.18s;
+}
+.parameter-switch[aria-checked='true'] i,
+.tt-switches [aria-pressed='true'] i {
+  background: var(--blue);
+}
+.parameter-switch[aria-checked='true'] i::before,
+.tt-switches [aria-pressed='true'] i::before {
+  transform: translateX(13px);
+  background: white;
+}
+.parameter-switch:hover i,
+.tt-switches button:hover i {
+  box-shadow: 0 0 0 4px #254ed613;
+}
+.figure-timeline button[data-action='play'] {
+  background: var(--blue);
+  color: white;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+}
+.figure-timeline [data-action='play']:hover {
+  background: var(--accent);
+}
+.figure-timeline .tool-icon {
+  fill: currentColor;
+  stroke: none;
+}
+.figure-timeline [data-action='speed'] {
+  font: 13px var(--mono);
+  width: 44px;
+}
+@media (max-width: 700px) {
+  .figure-examples {
+    gap: 0 14px;
+  }
+  .figure-examples button {
+    font-size: 12px;
+    min-height: 44px;
+    gap: 6px;
+  }
+  .figure-examples:has(.preset-wave) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .figure-examples:has(.preset-wave) button {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 65px;
+    padding-block: 4px 9px;
+  }
+  .figure-examples .tool-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .figure-control:has(.parameter-scale button:nth-child(5)),
+  .figure-control:has(+ .figure-control .sample-scale) {
+    grid-column: 1 / -1;
+  }
+  .figure-control {
+    font-size: 12px;
+  }
+  .scene-toolbar :is(.scene-display, .scene-projection) button {
+    padding-inline: 6px;
+  }
+  .sample-scale button {
+    padding-top: 1px;
+  }
+  .parameter-switch {
+    padding-inline-start: 6px;
+  }
+  .figure-control:has(.parameter-switch) {
+    align-self: center;
+  }
+  .figure-segments button {
+    padding-inline: 6px;
+    min-height: 32px;
+  }
+  .parameter-switch {
+    min-height: 42px;
+  }
+  .parameter-scale button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.figure-study, .scene-study, .turntable) *,
+  :is(.figure-study, .scene-study, .turntable) *::before,
+  .figure-examples button::after {
+    transition: none;
+  }
+}

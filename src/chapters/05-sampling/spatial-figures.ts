@@ -1,7 +1,7 @@
 import { Drawing, palette as c } from '../../figures/drawing.ts';
 import { bitmap, plot, rectangle, rgb } from '../../figures/helpers.ts';
-import { slider, choice, number, vec2 } from '../../figures/spec.ts';
-import type { FigureSpec } from '../../figures/spec.ts';
+import { slider, choice, toggle, number, vec2 } from '../../figures/spec.ts';
+import type { FigureSpec, Params } from '../../figures/spec.ts';
 import { texture } from '../08-textures/core.ts';
 import { probePixel, linearToSrgb } from '../01-pixels/core.ts';
 import {
@@ -15,33 +15,30 @@ import {
 import type { SampleScene } from './core.ts';
 
 const source = '/src/chapters/05-sampling/core.ts';
-const counts = choice(
-  'samples',
-  '每像素样本',
-  [1, 4, 16, 64, 256].map((n) => [n, String(n)]),
-);
+const jittered = (n: number) => sampleOffsets(n, 'jitter');
+const counts = {
+  dots: (p: Params) => (p.strategy === 'jitter' ? jittered : sampleOffsets),
+  ...choice(
+    'samples',
+    '每像素样本数',
+    [1, 4, 16, 64, 256].map((n) => [n, String(n)]),
+  ),
+};
 
 export const coverage: FigureSpec = {
   id: 'sample-coverage',
   chapter: '05',
   source,
   animated: false,
-  title: '样本数增至四倍，误差会怎样？',
-  subtitle: '拖动图下的黄环，比较覆盖面积与命中率。',
+  title: '样本越多，误差越小吗？',
+  subtitle: '左右拖动右图的竖虚线。每当左图的斜边扫过一排采样点，命中率就跳一级。',
   defaults: { threshold: 0.75, samples: 4, inclusive: true },
   examples: [
-    { label: '2 × 2', params: {} },
-    { label: '4 × 4', params: { samples: 16 } },
-    { label: '排除边界', params: { samples: 16, inclusive: false } },
+    { label: '2 × 2', icon: 'two', params: {} },
+    { label: '4 × 4', icon: 'four', params: { samples: 16 } },
+    { label: '排除边界', icon: 'edge', params: { samples: 16, inclusive: false } },
   ],
-  controls: [
-    counts,
-    slider('threshold', '截距 s', 0, 2, 0.001),
-    choice('inclusive', '边界上的点', [
-      [true, '计入'],
-      [false, '排除'],
-    ]),
-  ],
+  controls: [counts, slider('threshold', '截距 s', 0, 2, 0.001), toggle('inclusive', '计入边界点')],
   compute(p) {
     const d = new Drawing([-0.15, 2.48, -0.21, 1.3]);
     const s = number(p, 'threshold'),
@@ -52,8 +49,8 @@ export const coverage: FigureSpec = {
     const a = [low, high],
       b = [high, low];
     const area = (z: number) => halfplaneCoverage([0.5, 0.5], [1, 1], z);
-    d.text([0, 1.17], '像素内的采样点', c.ink, 13);
-    d.polygon(s <= 1 ? [[0, 0], a, b] : [[0, 0], [0, 1], a, b, [1, 0]], c.blue, 0.34);
+    d.text([0, 1.16], '像素内的采样点', c.ink, 14);
+    d.polygon(s <= 1 ? [[0, 0], a, b] : [[0, 0], [0, 1], a, b, [1, 0]], c.blue, 0.18);
     for (let k = 0; k <= grid; k++) {
       const u = k / grid;
       d.line(
@@ -83,25 +80,12 @@ export const coverage: FigureSpec = {
       const hit = p.inclusive ? totals[i] <= s : totals[i] < s;
       const r = Math.min(0.038, 0.23 / grid);
       if (totals[i] === s) d.dot(pt, c.yellow, r * 1.5);
-      d.dot(pt, hit ? c.ink : '#131d2c', r);
-      if (!hit) d.dot(pt, c.muted, r * 0.64);
+      d.dot(pt, hit ? c.blue : c.muted, r);
+      if (!hit) d.dot(pt, '#ffffff', r * 0.78);
     });
-    d.line(
-      [
-        [0, -0.115],
-        [1, -0.115],
-      ],
-      c.muted,
-      1.5,
-    );
-    d.handle([s / 2, -0.115], 'threshold', '截距', {
-      axes: [0],
-      step: 0.001,
-      mapping: { offset: [0, 0], scale: [0.5, 1] },
-      limits: [0, 2, 0, 2],
-    });
-    d.text([1.28, 1.17], '面积', c.blue, 13);
-    d.text([1.72, 1.17], '命中率', c.yellow, 13);
+    d.text([1.28, 1.16], '面积', c.blue, 14);
+    d.text([1.72, 1.16], '命中率', c.yellow, 14);
+    d.text([0, -0.095], '命中 ' + hits(s) + ' / ' + points.length, c.ink, 12);
     const x = (z: number) => 1.28 + 0.5 * z;
     for (const y of [0, 0.5, 1])
       d.line(
@@ -128,13 +112,20 @@ export const coverage: FigureSpec = {
     d.line(
       [
         [x(s), 0],
-        [x(s), 1],
+        [x(s), 1.04],
       ],
       c.ink,
       1,
       0.65,
       true,
     );
+    d.handle([x(s), 1.04], 'threshold', '截距', {
+      trackTo: [x(s), 0],
+      axes: [0],
+      step: 0.001,
+      mapping: { offset: [x(0), 0], scale: [0.5, 1] },
+      limits: [0, 2, 0, 2],
+    });
     d.dot([x(s), area(s)], c.blue, 0.024);
     d.dot([x(s), estimate], c.yellow, 0.018);
     d.values = {

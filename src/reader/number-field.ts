@@ -27,8 +27,9 @@ export function numberField(
   };
   const apply = (value: number) => {
     if (!Number.isFinite(value)) return;
-    value = Math.max(min, Math.min(max, Math.round(value / step) * step));
-    input.value = String(Number(value.toFixed(8)));
+    value = Math.max(min, Math.min(max, min + Math.round((value - min) / step) * step));
+    value = Number(value.toFixed(8));
+    input.value = String(value);
     change(value);
   };
   input.addEventListener(

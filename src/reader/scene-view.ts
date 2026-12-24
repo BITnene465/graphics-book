@@ -1,3 +1,4 @@
+import { parameter, type Parameter } from './parameters.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -47,6 +48,7 @@ export class SceneView {
   private result: HTMLCanvasElement;
   private status: HTMLElement;
   private controls: HTMLElement;
+  private parameters: Parameter[] = [];
   private stats: HTMLElement;
   private objects: HTMLElement;
   private probe: HTMLElement;
@@ -92,7 +94,7 @@ export class SceneView {
     this.wire = saved?.wire ?? false;
     host.className = 'scene-study';
     host.innerHTML = `
-      <header class="figure-heading"><div><span class="figure-kicker">${this.state.params.desk ? '附录 / 综合实践' : chapter + ' / 综合实验'}</span><h3>${this.spec.title}</h3></div>
+      <header class="figure-heading"><div><h3>${this.spec.title}</h3></div>
         <div class="figure-actions"><button data-action="source" title="阅读完整算法" aria-label="阅读完整算法">〈/〉</button><button data-action="undo" title="撤销" aria-label="撤销">↶</button><button data-action="reset" title="恢复场景与相机" aria-label="恢复场景与相机">↺</button><button data-action="save" title="下载完整图像" aria-label="导出 PNG" disabled>↓</button><button data-action="full" title="全屏" aria-label="全屏">⛶</button></div>
       </header>
       <div class="scene-toolbar">
@@ -327,13 +329,19 @@ export class SceneView {
     host.addEventListener(
       'keydown',
       (event) => {
-        if (event.target instanceof HTMLInputElement) return;
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.type === 'number' &&
+          !event.target.readOnly
+        )
+          return;
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
           event.preventDefault();
           this.restoreUndo(event.shiftKey);
           return;
         }
-        if (event.target instanceof HTMLButtonElement) return;
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement)
+          return;
         if (event.key.toLowerCase() === 'g') this.setTool('translate');
         if (event.key.toLowerCase() === 'r') this.setTool('rotate');
         if (event.key.toLowerCase() === 's') this.setTool('scale');
@@ -434,92 +442,30 @@ export class SceneView {
     if (this.state.params.desk) primary[this.state.chapter] = ['power', 'stripes', 'mode'];
     const geometryKeys = new Set(['detail', 'wave', 'pair', 'continuity', 'leftSpan', 'rightSpan']);
     for (const control of [fov, ...this.spec.controls]) {
-      const group = document.createElement('div');
-      group.className = 'figure-control';
-      const label = document.createElement('label');
-      label.textContent = control.label;
-      group.append(label);
-      if ('options' in control) {
-        const row = document.createElement('div');
-        row.className = 'figure-segments';
-        for (const option of control.options) {
-          const b = document.createElement('button');
-          b.textContent = option.label;
-          b.dataset.param = control.key;
-          b.dataset.value = JSON.stringify(option.value);
-          b.addEventListener(
-            'click',
-            () => {
-              this.remember();
-              this.state.params[control.key] = option.value;
-              if (geometryKeys.has(control.key)) this.updateGeometry();
-              this.sync();
-              this.scheduleRender();
-            },
-            { signal: this.abort.signal },
-          );
-          row.append(b);
-        }
-        group.append(row);
-      } else {
-        const output = numberField(
-          control.label,
-          control.min,
-          control.max,
-          control.step ?? 1,
-          () => this.remember(),
-          (value) => {
-            if (control.key === 'fov') {
-              this.state.camera.fov = value;
-              this.restoreCamera();
-            } else this.state.params[control.key] = value;
-            if (geometryKeys.has(control.key)) this.updateGeometry();
-            this.sync();
-            this.scheduleRender();
-          },
-          this.abort.signal,
-        );
-        output.dataset.readout = control.key;
-        label.append(output);
-        const input = document.createElement('input');
-        input.type = 'range';
-        input.min = String(control.min);
-        input.max = String(control.max);
-        input.step = String(control.step ?? 0.01);
-        input.dataset.param = control.key;
-        input.setAttribute('aria-label', control.label);
-        input.addEventListener('pointerdown', () => this.remember(), { signal: this.abort.signal });
-        input.addEventListener(
-          'keydown',
-          (event) => {
-            if (event.key.startsWith('Arrow')) this.remember();
-          },
-          { signal: this.abort.signal },
-        );
-        input.addEventListener(
-          'input',
-          () => {
-            if (control.key === 'fov') {
-              this.state.camera.fov = Number(input.value);
-              this.restoreCamera();
-            } else {
-              this.state.params[control.key] = Number(input.value);
-              if (geometryKeys.has(control.key)) this.updateGeometry();
-            }
-            this.sync();
-            this.scheduleRender();
-          },
-          { signal: this.abort.signal },
-        );
-        group.append(input);
-      }
+      const field = parameter(
+        control,
+        control.key === 'fov' ? this.spec.state.camera.fov : this.spec.state.params[control.key],
+        () => this.remember(),
+        (value) => {
+          if (control.key === 'fov') {
+            this.state.camera.fov = Number(value);
+            this.restoreCamera();
+          } else this.state.params[control.key] = value;
+          if (geometryKeys.has(control.key)) this.updateGeometry();
+          this.sync();
+          this.scheduleRender();
+        },
+        this.abort.signal,
+        'param',
+      );
+      this.parameters.push(field);
       this.host
         .querySelector(
           (primary[this.state.chapter] ?? []).includes(control.key)
             ? '.scene-controls'
             : '.scene-more-controls',
         )!
-        .append(group);
+        .append(field.element);
     }
   }
   private setInspector(tab: 'parameters' | 'objects'): void {
@@ -990,34 +936,10 @@ export class SceneView {
   }
   private sync(): void {
     this.syncHistory();
-    for (const input of this.controls.querySelectorAll<HTMLInputElement>('input[data-param]')) {
-      input.value = String(
-        input.dataset.param === 'fov'
-          ? this.state.camera.fov
-          : this.state.params[input.dataset.param!],
-      );
-      input.style.setProperty(
-        '--range',
-        `${(100 * (Number(input.value) - Number(input.min))) / (Number(input.max) - Number(input.min))}%`,
-      );
-    }
-    for (const out of this.controls.querySelectorAll<HTMLInputElement>('input[data-readout]'))
-      out.value = format(
-        Number(
-          out.dataset.readout === 'fov'
-            ? this.state.camera.fov
-            : this.state.params[out.dataset.readout!],
-        ),
-      );
-    for (const button of this.host.querySelectorAll<HTMLButtonElement>(
-      '[data-param][data-value]',
-    )) {
-      button.classList.toggle(
-        'active',
-        JSON.stringify(this.state.params[button.dataset.param!]) === button.dataset.value,
-      );
-      button.setAttribute('aria-pressed', String(button.classList.contains('active')));
-    }
+    this.parameters[0].sync(this.state.camera.fov);
+    this.spec.controls.forEach((control, i) => {
+      this.parameters[i + 1].sync(this.state.params[control.key]);
+    });
     for (const button of this.host.querySelectorAll<HTMLButtonElement>('[data-projection]')) {
       button.classList.toggle('active', button.dataset.projection === this.state.camera.projection);
       button.setAttribute('aria-pressed', String(button.classList.contains('active')));

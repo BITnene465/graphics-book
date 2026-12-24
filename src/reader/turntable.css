@@ -1,14 +1,6 @@
-.prose > .turntable {
-  max-width: 1000px;
-  margin: 30px auto 42px;
-  overflow: hidden;
-  border-radius: 12px;
-  color: #edf2f2;
-  background: #141b20;
-  border: 1px solid #283136;
-  font: 14px/1.5 var(--sans);
-  --gold: #ffcc82;
-  --cyan: #87e5ed;
+.turntable {
+  --gold: #99560e;
+  --cyan: var(--blue);
 }
 .turntable header,
 .tt-title,
@@ -28,21 +20,13 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.turntable header {
-  padding: 17px 23px;
-}
-.turntable h3 {
-  font: 600 23px/1.4 var(--serif);
-  margin: 0;
-  letter-spacing: 0.02em;
-}
 .turntable button {
   padding: 6px 10px;
   min-height: 34px;
   border-radius: 5px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #c0cdcf;
+  color: #4b586d;
 }
 .turntable button:focus-visible,
 .tt-transport input:focus-visible {
@@ -50,26 +34,27 @@
   outline-offset: 1px;
 }
 .turntable button:hover {
-  background: #2b373e;
-  color: white;
+  background: #e6ecfc;
+  color: var(--blue);
 }
 .turntable button[aria-pressed='true'] {
-  background: #37454a;
-  color: #fff;
+  background: #ebeffc;
+  color: var(--blue);
 }
 .tt-pair {
   display: grid;
   grid-template-columns: 500fr 392fr;
-  background: #0b1115;
+  gap: 10px;
+  background: white;
 }
 .tt-pair > div {
   min-width: 0;
 }
 .tt-title {
   padding: 12px 20px;
-  color: #8ddddf;
-  font-size: 12px;
-  background: #1c262b;
+  color: #224fbf;
+  font-size: 13px;
+  background: var(--soft);
 }
 .tt-title b {
   font-weight: 500;
@@ -77,11 +62,11 @@
 }
 .tt-title output {
   font: 12px var(--mono);
-  color: #bbcbcd;
+  color: var(--muted);
 }
 .tt-pair > div + div .tt-title {
   color: var(--gold);
-  background: #20292d;
+  background: var(--soft);
 }
 .strobe-monitor,
 .strobe-deck {
@@ -114,7 +99,7 @@
   opacity: var(--mark, 0);
 }
 .tt-transport {
-  padding: 14px 24px;
+  padding: 12px 0;
   gap: 5px;
 }
 .tt-transport button {
@@ -129,8 +114,8 @@
 }
 .tt-transport [data-act='play'] {
   border-radius: 50%;
-  background: #daf1ef;
-  color: #17262b;
+  background: var(--blue);
+  color: white;
   margin-right: 8px;
 }
 .tt-transport [data-act='slow'] {
@@ -146,8 +131,8 @@
   cursor: ew-resize;
   touch-action: pan-y;
   background:
-    linear-gradient(90deg, var(--gold) var(--at), #415059 var(--at)) left 70% /100% 2px no-repeat,
-    repeating-linear-gradient(90deg, #617780 0 1px, transparent 1px var(--tick)) center 30%/100% 8px
+    linear-gradient(90deg, var(--gold) var(--at), #c7d0dd var(--at)) left 70% /100% 2px no-repeat,
+    repeating-linear-gradient(90deg, #9aa8bf 0 1px, transparent 1px var(--tick)) center 30%/100% 8px
       no-repeat;
 }
 .tt-transport input::-webkit-slider-thumb {
@@ -166,9 +151,9 @@
 }
 .tt-settings,
 .tt-angles {
-  padding: 13px 24px;
-  border-top: 1px solid #2d393f;
-  color: #a2b4ba;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: #53637e;
   font-size: 12px;
 }
 .tt-rate {
@@ -183,26 +168,16 @@
 .tt-rate button {
   width: 42px;
   font: 14px var(--mono);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
 }
 .tt-rate button[aria-pressed='true'] {
   color: var(--gold);
-  background: #40372d;
+  border-color: currentColor;
+  background: transparent;
 }
-.tt-switches button {
-  border: 1px solid #414e55;
-}
-.tt-switches button::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 7px;
-  border: 1px solid #8fa5ae;
-}
-.tt-switches button[aria-pressed='true']::before {
-  background: var(--cyan);
-  border-color: var(--cyan);
+.tt-switches button[aria-pressed='true'] {
+  background: transparent;
 }
 .tt-angles b {
   font: 18px var(--mono);
@@ -220,9 +195,7 @@
   .turntable header button {
     padding: 5px 7px;
   }
-  .turntable h3 {
-    font-size: 18px;
-  }
+
   .tt-title {
     display: grid;
     gap: 2px;

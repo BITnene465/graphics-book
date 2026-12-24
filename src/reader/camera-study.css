@@ -1,19 +1,8 @@
 /* One editorial illustration: colour identifies a quantity across all views. */
-.prose > .camera-study.camera-study {
-  max-width: 1040px;
-  margin: 32px auto 40px;
-  padding: 0;
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--exp-text);
-  background: var(--exp-bg);
-  border: 1px solid var(--exp-line);
-  border-radius: 8px;
-  overflow: hidden;
-  --cs-front: #58c4dd;
-  --cs-back: #f4d66a;
-  --cs-serif: 'Iowan Old Style', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+.camera-study {
+  --cs-front: #057481;
+  --cs-back: #a36905;
+  --cs-serif: var(--serif);
 }
 .camera-study *,
 .camera-study *::before,
@@ -31,44 +20,14 @@
 .camera-study button:focus-visible,
 .cs-rail:focus-visible,
 .camera-study summary:focus-visible {
-  outline: 2px solid #58c4dd;
+  outline: 2px solid #057d8b;
   outline-offset: 4px;
-}
-.cs-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 28px 20px;
-  gap: 12px;
-}
-.cs-kicker {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--exp-muted);
-}
-.cs-kicker > span {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  opacity: 0.7;
-}
-.prose .cs-heading h3 {
-  font-family: var(--cs-serif);
-  font-size: 25px;
-  line-height: 1.5;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  margin: 6px 0 0;
-  color: var(--exp-text);
 }
 .cs-reset,
 .cs-undo,
 .cs-redo {
-  border: 1px solid var(--exp-line);
-  border-radius: 6px;
+  border: none;
+  border-radius: 5px;
   background: transparent;
   width: 34px;
   height: 34px;
@@ -76,7 +35,7 @@
   flex-shrink: 0;
 }
 .cs-reset:hover {
-  background: #203c49;
+  background: #e6ecfc;
 }
 .cs-scene {
   position: relative;
@@ -110,7 +69,7 @@
 .cs-live-dot {
   width: 5px;
   height: 5px;
-  background: #58c4dd;
+  background: #057d8b;
   border-radius: 50%;
 }
 .cs-framing-note {
@@ -215,7 +174,7 @@
 }
 .cs-play:hover,
 .cs-play[aria-pressed='true'] {
-  background: #203c49;
+  background: #e6ecfc;
   border-color: #4b647b;
 }
 .cs-play span {
@@ -279,7 +238,7 @@
 .cs-camera svg {
   width: 28px;
   height: 24px;
-  fill: #203c49;
+  fill: #e6ecfc;
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linejoin: round;
@@ -330,18 +289,15 @@
   font-size: 11px !important;
 }
 .cs-presets button {
-  padding: 3px 10px;
-  border: 1px solid var(--exp-line);
-  border-radius: 3px;
+  padding: 6px 10px;
   color: var(--exp-muted);
 }
 .cs-presets button:hover {
-  border-color: #4b647b;
-  background: #203c49;
+  color: var(--accent);
 }
 .cs-mode:hover,
 .cs-source:hover {
-  color: #58c4dd;
+  color: #057d8b;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -369,7 +325,7 @@
 .cs-free input {
   min-width: 0;
   width: 100%;
-  accent-color: #58c4dd;
+  accent-color: #057d8b;
   cursor: ew-resize;
 }
 .cs-free output {
@@ -455,7 +411,7 @@
 }
 .cs-ray-handle:focus-visible rect,
 .cs-ray-handle:hover rect {
-  fill: #58c4dd10;
+  fill: #057d8b10;
   stroke: #4b647b;
   stroke-dasharray: 3 4;
   stroke-width: 1;

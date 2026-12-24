@@ -5,7 +5,13 @@ export type ParamValue = number | string | boolean | number[] | number[][];
 export type Params = Record<string, ParamValue>;
 export type Control = { visible?: (p: Params) => boolean } & (
   | { key: string; label: string; min: number; max: number; step?: number; unit?: string }
-  | { key: string; label: string; options: { value: string | number | boolean; label: string }[] }
+  | {
+      key: string;
+      label: string;
+      display?: 'toggle';
+      dots?: (params: Params) => (count: number) => Vec2[];
+      options: { value: string | number | boolean; label: string }[];
+    }
 );
 export type FigureSpec = {
   id: string;
@@ -16,7 +22,9 @@ export type FigureSpec = {
   defaults: Params;
   controls: Control[];
   /** 从初始状态复现实例，未列出的参数取默认值。 */
-  examples?: { label: string; params: Params; progress?: number }[];
+  examples?: { label: string; icon?: string; params: Params; progress?: number }[];
+  /** 预设缩略图沿用实验函数，坐标归一化到单位方形。 */
+  preview?: (params: Params) => { line: Vec2[]; samples: Vec2[] };
   pairedImages?: boolean;
   /** 这些空间子图可直接环绕；共用 azimuth/elevation 角度参数。 */
   orbitPanels?: string[];
@@ -43,3 +51,13 @@ export const choice = (
   label: string,
   options: [string | number | boolean, string][],
 ): Control => ({ key, label, options: options.map(([value, label]) => ({ value, label })) });
+
+export const toggle = (key: string, label: string): Control => ({
+  key,
+  label,
+  display: 'toggle',
+  options: [
+    { value: true, label: '开' },
+    { value: false, label: '关' },
+  ],
+});

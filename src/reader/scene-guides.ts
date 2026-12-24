@@ -5,7 +5,7 @@ import { axisColors, stageColor } from './visual-style.ts';
 /** 辅助坐标不参与教学渲染，只为操作提供尺度和方向。 */
 export function makeGuides(floor: number): THREE.Group {
   const group = new THREE.Group();
-  const grid = new THREE.GridHelper(20, 40, '#52637b', '#344359');
+  const grid = new THREE.GridHelper(20, 40, '#8694ab', '#bbc7dc');
   grid.position.y = floor;
   grid.material.transparent = true;
   grid.material.opacity = 0.36;

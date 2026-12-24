@@ -6,7 +6,7 @@ import { transformNormals } from '../chapters/07-lighting/core.ts';
 import { makeMesh, analyticNormal } from '../chapters/12-geometry/core.ts';
 import { defaultControl, patchMesh, stitchPatches } from '../chapters/14-surfaces/core.ts';
 import type { Continuity } from '../chapters/13-bezier/splines.ts';
-import { slider, choice } from '../figures/spec.ts';
+import { slider, choice, toggle } from '../figures/spec.ts';
 import type { Control, Params } from '../figures/spec.ts';
 import { latheScene } from '../book-scene/geometry.ts';
 
@@ -89,10 +89,7 @@ export function studySpec(chapter: string): StudySpec {
     params.reverse = false;
     params.bits = 0;
     controls.push(
-      choice('depthTest', '逐像素深度', [
-        [true, '开'],
-        [false, '关'],
-      ]),
+      toggle('depthTest', '逐像素深度'),
       choice('reverse', '提交顺序', [
         [false, 'A → B'],
         [true, 'B → A'],
@@ -254,18 +251,9 @@ export function studySpec(chapter: string): StudySpec {
         ['uv', 'UV'],
         ['normal', '法线'],
       ]),
-      choice('depthTest', '深度测试', [
-        [true, '开'],
-        [false, '关'],
-      ]),
-      choice('earlyDepth', '提前深度', [
-        [true, '开'],
-        [false, '关'],
-      ]),
-      choice('cull', '背面剔除', [
-        [false, '关'],
-        [true, '开'],
-      ]),
+      toggle('depthTest', '深度测试'),
+      toggle('earlyDepth', '提前深度'),
+      toggle('cull', '背面剔除'),
       choice('reverse', '提交顺序', [
         [false, '前层先'],
         [true, '后层先'],

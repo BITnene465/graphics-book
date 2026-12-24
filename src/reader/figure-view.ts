@@ -1,3 +1,5 @@
+import { parameter, type Parameter } from './parameters.ts';
+import { icon } from './icons.ts';
 import katex from 'katex';
 import type { FigureSpec, Params } from '../figures/spec.ts';
 import type { Frame, Bounds, Handle } from '../figures/drawing.ts';
@@ -48,7 +50,7 @@ export class FigureView {
   private previous = 0;
   private frame?: Frame;
   private stage: HTMLElement;
-  private controls: HTMLElement;
+  private parameters: Parameter[] = [];
   private metrics: HTMLElement;
   private formula: HTMLElement;
   private time: HTMLInputElement;
@@ -74,7 +76,7 @@ export class FigureView {
     this.views = new Map(saved?.views ?? []);
     this.panel = saved?.panel ?? '';
     host.className = 'figure-study';
-    host.innerHTML = `<header class="figure-heading"><div><h3>${spec.title}</h3><p>${spec.subtitle}</p></div><div class="figure-actions"><button data-action="source" title="阅读计算源码">〈/〉</button><button data-action="undo" title="撤销">↶</button><button data-action="reset" title="恢复初始状态">↺</button><button data-action="fullscreen" title="全屏">⛶</button></div></header><div class="figure-layout"><div class="figure-stage" aria-label="${spec.title}"></div><aside class="figure-controls" aria-label="实验参数"></aside></div><div class="figure-timeline"><button data-action="play" aria-label="播放">▶</button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="演示进度"><output>1.000</output></div><div class="figure-readout"><div class="figure-formula"></div><dl class="figure-metrics"></dl></div><p class="figure-error" role="status" hidden></p>`;
+    host.innerHTML = `<header class="figure-heading"><div><h3>${spec.title}</h3></div><div class="figure-actions"><button data-action="source" title="阅读计算源码">〈/〉</button><button data-action="undo" title="撤销">↶</button><button data-action="reset" title="恢复初始状态">↺</button><button data-action="fullscreen" title="全屏">⛶</button></div></header><div class="figure-layout"><div class="figure-stage" aria-label="${spec.title}"></div><aside class="figure-controls" aria-label="实验参数"></aside></div><div class="figure-timeline"><button data-action="play" aria-label="播放"></button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="演示进度"><output>1.000</output></div><div class="figure-readout"><div class="figure-formula"></div><dl class="figure-metrics"></dl></div><p class="figure-error" role="status" hidden></p>`;
     this.stage = host.querySelector('.figure-stage')!;
     const redo = document.createElement('button');
     redo.dataset.action = 'redo';
@@ -82,7 +84,7 @@ export class FigureView {
     host.querySelector('[data-action="undo"]')!.after(redo);
     compactActions(host, this.abort.signal);
     if (spec.pairedImages) host.classList.add('paired-images');
-    this.controls = host.querySelector('.figure-controls')!;
+    const controls = host.querySelector('.figure-controls')!;
     this.metrics = host.querySelector('.figure-metrics')!;
     this.formula = host.querySelector('.figure-formula')!;
     this.time = host.querySelector('.figure-timeline input')!;
@@ -93,7 +95,7 @@ export class FigureView {
     const toolbar = document.createElement('div');
     toolbar.className = 'figure-viewport-bar';
     toolbar.innerHTML =
-      '<span class="figure-selection"></span><div><button data-action="zoom-out" title="缩小">−</button><button data-action="view-home" title="恢复视图">适应</button><button data-action="zoom-in" title="放大">＋</button></div>';
+      '<span class="figure-selection"></span><div><button data-action="zoom-out" title="缩小">−</button><button data-action="view-home" title="恢复视图" aria-label="恢复视图">100%</button><button data-action="zoom-in" title="放大">＋</button></div>';
     this.stage.after(toolbar);
     const coordinates = document.createElement('div');
     coordinates.className = 'figure-coordinates';
@@ -150,10 +152,29 @@ export class FigureView {
       row.className = 'figure-examples';
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', '复现正文算例');
-      row.innerHTML = '<span>算例</span>';
       for (const example of spec.examples) {
         const button = document.createElement('button');
         button.textContent = example.label;
+        if (example.icon) button.insertAdjacentHTML('afterbegin', icon(example.icon));
+        if (spec.preview) {
+          const { line, samples } = spec.preview({ ...spec.defaults, ...example.params });
+          const thumb = svg('svg', {
+            viewBox: '-3 -3 62 24',
+            'aria-hidden': 'true',
+            class: 'preset-wave',
+          });
+          thumb.append(
+            svg('polyline', {
+              points: line.map(([x, y]) => [56 * x, 18 * (1 - y)]).join(' '),
+              stroke: 'currentColor',
+              fill: 'none',
+              'stroke-width': 1.2,
+            }),
+          );
+          for (const [x, y] of samples)
+            thumb.append(svg('circle', { cx: 56 * x, cy: 18 * (1 - y), r: 1.85 }));
+          button.prepend(thumb);
+        }
         on(button, 'click', () => loadExample(example.params, example.progress));
         row.append(button);
       }
@@ -186,7 +207,13 @@ export class FigureView {
         this.schedule();
       });
     on(host, 'keydown', (event) => {
-      if (event.target instanceof HTMLInputElement) return;
+      if (event.target instanceof HTMLInputElement && !(event.ctrlKey || event.metaKey)) return;
+      if (
+        event.target instanceof HTMLInputElement &&
+        event.target.type === 'number' &&
+        !event.target.readOnly
+      )
+        return;
       if ((event.metaKey || event.ctrlKey) && ['z', 'y'].includes(event.key.toLowerCase())) {
         event.preventDefault();
         this.restore(
@@ -224,66 +251,51 @@ export class FigureView {
     });
     (host.querySelector('.figure-timeline') as HTMLElement).hidden = spec.animated === false;
     for (const control of spec.controls) {
-      const group = document.createElement('div');
-      group.className = 'figure-control';
-      const label = document.createElement('label');
-      label.textContent = control.label;
-      group.append(label);
-      if ('options' in control) {
-        const buttons = document.createElement('div');
-        buttons.className = 'figure-segments';
-        if (control.options.every((o) => /^\d{1,3}$/.test(o.label)))
-          buttons.classList.add('is-numeric');
-        for (const option of control.options) {
-          const button = document.createElement('button');
-          button.textContent = option.label;
-          button.dataset.key = control.key;
-          button.dataset.value = JSON.stringify(option.value);
-          button.type = 'button';
-          on(button, 'click', () => {
-            this.remember();
-            this.params[control.key] = option.value;
-            this.sync();
-            this.schedule();
-          });
-          buttons.append(button);
-        }
-        group.append(buttons);
-      } else {
-        const output = numberField(
-          control.label,
-          control.min,
-          control.max,
-          control.step ?? 0.01,
-          () => this.remember(),
-          (value) => {
-            this.params[control.key] = value;
-            this.sync();
-            this.schedule();
-          },
-          this.abort.signal,
-        );
-        output.dataset.readout = control.key;
-        label.append(output);
-        const input = document.createElement('input');
-        input.type = 'range';
-        input.min = String(control.min);
-        input.max = String(control.max);
-        input.step = String(control.step ?? 0.01);
-        input.dataset.key = control.key;
-        input.setAttribute('aria-label', control.label);
-        on(input, 'pointerdown', () => this.remember());
-        on(input, 'keydown', (e) => {
-          if (e.key.startsWith('Arrow')) this.remember();
-        });
-        on(input, 'input', () => {
-          this.params[control.key] = Number(input.value);
+      const field = parameter(
+        control,
+        spec.defaults[control.key],
+        () => this.remember(),
+        (value) => {
+          this.params[control.key] = value;
           this.sync();
           this.schedule();
-        });
-        group.append(input);
-      }
-      this.controls.append(group);
+        },
+        this.abort.signal,
+        'key',
+      );
+      this.parameters.push(field);
+      controls.append(field.element);
+    }
+    if (spec.subtitle) {
+      const help = document.createElement('button');
+      help.type = 'button';
+      help.className = 'figure-info';
+      help.innerHTML = icon('info');
+      help.title = '图解说明';
+      help.setAttribute('aria-label', help.title);
+      help.setAttribute('aria-expanded', 'false');
+      const hint = document.createElement('p');
+      hint.className = 'figure-hint';
+      hint.textContent = spec.subtitle;
+      hint.hidden = true;
+      const toggle = (open: boolean) => {
+        hint.hidden = !open;
+        help.setAttribute('aria-expanded', String(open));
+      };
+      help.onclick = () => toggle(!!hint.hidden);
+      help.onkeydown = (e) => {
+        if (e.key === 'Escape') toggle(false);
+      };
+      host.querySelector('h3')!.after(help);
+      host.querySelector('.figure-heading')!.after(hint);
+    }
+    if (spec.controls.length >= 6) host.classList.add('wide-plot');
+    const presets = host.querySelector('.figure-examples');
+    if (spec.pairedImages && presets && spec.controls.length === 1) {
+      const bar = document.createElement('div');
+      bar.className = 'figure-options';
+      presets.before(bar);
+      bar.append(presets, controls);
     }
     this.observer = new IntersectionObserver(
       (entries) => {
@@ -340,30 +352,19 @@ export class FigureView {
         );
     });
     this.spec.controls.forEach((control, i) => {
-      if (control.visible)
-        (this.controls.children[i] as HTMLElement).hidden = !control.visible(this.params);
+      const field = this.parameters[i];
+      if (control.visible) field.element.hidden = !control.visible(this.params);
+      field.sync(this.params[control.key], this.params);
     });
-    for (const input of this.controls.querySelectorAll<HTMLInputElement>('input[data-key]')) {
-      input.value = String(this.params[input.dataset.key!]);
-      input.style.setProperty(
-        '--range',
-        `${(100 * (Number(input.value) - Number(input.min))) / (Number(input.max) - Number(input.min))}%`,
-      );
-    }
-    for (const button of this.controls.querySelectorAll<HTMLButtonElement>('button[data-key]')) {
-      const selected = JSON.stringify(this.params[button.dataset.key!]) === button.dataset.value;
-      button.classList.toggle('active', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    }
-    for (const control of this.spec.controls)
-      if ('min' in control)
-        this.controls.querySelector<HTMLInputElement>(`[data-readout="${control.key}"]`)!.value =
-          pretty(this.params[control.key]);
     this.time.value = String(this.progress);
     this.time.style.setProperty('--range', `${100 * this.progress}%`);
     this.time.nextElementSibling!.textContent = this.progress.toFixed(3);
     const play = this.host.querySelector('[data-action="play"]')!;
-    play.textContent = this.playing ? 'Ⅱ' : '▶';
+    const action = this.playing ? 'pause' : 'play';
+    if (play.getAttribute('data-icon') !== action) {
+      play.innerHTML = icon(action);
+      play.setAttribute('data-icon', action);
+    }
     play.setAttribute('aria-label', this.playing ? '暂停' : '播放');
   }
   private animate(): void {
@@ -395,6 +396,7 @@ export class FigureView {
     const error = this.host.querySelector('.figure-error') as HTMLElement;
     try {
       this.frame = this.spec.compute(this.params, this.progress);
+
       const handle = this.frame.handles.find(
         (h) => `${h.key}:${h.index ?? ''}:${h.panel ?? ''}` === this.selected,
       );
@@ -426,6 +428,9 @@ export class FigureView {
           : panels.map((p) => `minmax(0, ${p.columns}fr)`).join(' '),
       );
       if (!next.has(this.panel)) this.panel = panels[0].key;
+      const zoom = this.views.get(this.panel)?.zoom ?? 1;
+      this.host.querySelector('[data-action="view-home"]')!.textContent =
+        Math.round(zoom * 100) + '%';
       const keys = panels.map((p) => p.key).join('|');
       if (keys !== this.panelKeys) {
         this.panelKeys = keys;
@@ -527,7 +532,8 @@ export class FigureView {
     for (const item of this.frame!.items.filter((i) => (i.panel ?? '') === key)) {
       let node: SVGElement;
       const style = { opacity: item.opacity },
-        color = plotColor(item.color);
+        color =
+          item.kind === 'text' && item.color === '#b88036' ? '#996000' : plotColor(item.color);
       if (item.kind === 'line' || item.kind === 'polygon') {
         node = svg(item.kind === 'line' ? 'polyline' : 'polygon', {
           points: item.points.map((p) => point(p).join(',')).join(' '),
@@ -550,7 +556,7 @@ export class FigureView {
           y,
           fill: color,
           'font-size': item.size * pixel,
-          stroke: '#111824',
+          stroke: '#fff',
           'stroke-width': 3 * pixel,
           'paint-order': 'stroke fill',
           'stroke-linejoin': 'round',
@@ -604,14 +610,21 @@ export class FigureView {
         'selected',
         this.selected === `${h.key}:${h.index ?? ''}:${h.panel ?? ''}`,
       );
+      if (h.trackTo) {
+        const [x2, y2] = point(h.trackTo);
+        handle.append(
+          svg('line', { x1: x, y1: y, x2, y2, stroke: 'transparent', 'stroke-width': 16 * pixel }),
+        );
+        handle.style.cursor = h.axes[0] === 0 ? 'ew-resize' : 'ns-resize';
+      }
       handle.append(
         svg('circle', { cx: x, cy: y, r: 18 * pixel, fill: 'transparent' }),
         svg('circle', {
           cx: x,
           cy: y,
           r: 7 * pixel,
-          fill: '#111824',
-          stroke: '#f4d66a',
+          fill: '#fff',
+          stroke: '#d69000',
           'stroke-width': 2 * pixel,
         }),
       );
@@ -621,9 +634,9 @@ export class FigureView {
           x: x + (left ? -12 : 12) * pixel,
           y: y + (y + 27 * pixel > height ? -14 : 23) * pixel,
           'text-anchor': left ? 'end' : 'start',
-          fill: '#f4d66a',
+          fill: '#976300',
           'font-size': 12 * pixel,
-          stroke: '#111824',
+          stroke: '#fff',
           'stroke-width': 3 * pixel,
           'paint-order': 'stroke fill',
         });
@@ -639,9 +652,9 @@ export class FigureView {
       const caption = svg('text', {
         x: 14 * pixel,
         y: labelY,
-        fill: '#d9e4e9',
+        fill: '#404d68',
         'font-size': 11 * pixel,
-        stroke: '#101722',
+        stroke: '#fff',
         'stroke-width': 3 * pixel,
         'paint-order': 'stroke fill',
         'pointer-events': 'none',
@@ -656,7 +669,7 @@ export class FigureView {
           width: caption.getComputedTextLength() + 13 * pixel,
           height: 20 * pixel,
           rx: 3 * pixel,
-          fill: '#101722',
+          fill: '#fff',
           opacity: 0.9,
           'pointer-events': 'none',
           class: 'figure-panel-caption',
@@ -706,6 +719,7 @@ export class FigureView {
       ];
     };
     const zoom = (anchor: number[], factor: number) => {
+      this.panel = key;
       const view = this.views.get(key) ?? { zoom: 1, x: 0, y: 0 };
       const bounds = JSON.parse(canvas.dataset.bounds!) as Bounds;
       const next = Math.max(0.2, Math.min(20, view.zoom * factor));
@@ -744,6 +758,7 @@ export class FigureView {
           event.button === 0 && !event.altKey && target
             ? this.frame!.handles[Number(target.getAttribute('data-handle'))]
             : undefined;
+        this.panel = key;
         const at = position(event);
         drag = {
           pointer: event.pointerId,

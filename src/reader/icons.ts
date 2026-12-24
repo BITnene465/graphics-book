@@ -1,4 +1,10 @@
 const paths: Record<string, string> = {
+  info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 11v6m0-10v.3',
+  play: 'M6 4 20 12 6 20Z',
+  pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+  two: 'M7 7h.1M17 7h.1M7 17h.1M17 17h.1',
+  four: 'M3 3h.1m6 0h.1m6 0h.1m6 0h.1M3 9h.1m6 0h.1m6 0h.1m6 0h.1M3 15h.1m6 0h.1m6 0h.1m6 0h.1M3 21h.1m6 0h.1m6 0h.1m6 0h.1',
+  edge: 'M2 4 20 22M3 11v10h10ZM14 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
   source: 'm8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18',
   undo: 'M9 5 4 10l5 5M4 10h9a6 6 0 0 1 0 12',
   redo: 'm15 5 5 5-5 5m5-5h-9a6 6 0 0 0 0 12',
@@ -11,4 +17,4 @@ const paths: Record<string, string> = {
   frame: 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z',
 };
 export const icon = (name: string): string =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="tool-icon"><path d="${paths[name === 'fullscreen' ? 'full' : name] ?? paths.frame}"/></svg>`;
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === 'two' ? 5 : name === 'four' ? 3 : 1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="tool-icon"><path d="${paths[name === 'fullscreen' ? 'full' : name] ?? paths.frame}"/></svg>`;

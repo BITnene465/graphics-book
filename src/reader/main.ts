@@ -1,9 +1,11 @@
+import { chapterArt } from './chapter-art.ts';
 import 'katex/dist/katex.min.css';
 import './reader.css';
 import './experiment.css';
 import './camera-study.css';
 import './figure-view.css';
 import './scene-view.css';
+import './parameters.css';
 import Prism from 'prismjs';
 import 'prismjs/components/prism-typescript';
 import { chapters, appendices, chapterHref, resolveChapter } from './catalog.ts';
@@ -118,7 +120,9 @@ function setNavigation(open: boolean): void {
   else if ($('#navigation').contains(document.activeElement)) $('#toggle-navigation').focus();
 }
 function revealDirectory(): void {
-  const active = $(outlineMode ? '#section-list' : '#chapter-list').querySelector('.active');
+  const active =
+    $(outlineMode ? '#section-list' : '#chapter-list').querySelector('.active') ??
+    document.querySelector('#appendix-list .active');
   const group = active?.closest('details');
   if (group) group.open = true;
   active?.scrollIntoView({ block: 'nearest' });
@@ -142,14 +146,18 @@ function readingProgress(): void {
     top = main.getBoundingClientRect().top;
   const progress = main.scrollTop / Math.max(1, main.scrollHeight - main.clientHeight);
   $('#reading-fill').style.width = `${100 * progress}%`;
-  $('#top-progress').style.width = `${100 * progress}%`;
+  $('#reading-percent').textContent = Math.round(100 * progress) + '%';
   const active = sections.filter((el) => el.getBoundingClientRect().top <= top + 100).at(-1);
-  $('#section-context').textContent = active?.textContent ?? '本章导读';
+  $('#section-context').textContent =
+    active?.textContent?.replace(/^\d+\s*[.·、]\s*/, '') ?? '章首';
   for (const link of $('#section-list').querySelectorAll<HTMLAnchorElement>('a')) {
     const selected = link.dataset.section === active?.id;
     link.classList.toggle('active', selected);
-    if (selected) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
+    if (selected) {
+      if (outlineMode && !link.hasAttribute('aria-current'))
+        link.scrollIntoView({ block: 'nearest' });
+      link.setAttribute('aria-current', 'location');
+    } else link.removeAttribute('aria-current');
   }
 }
 function buildOutline(label: string): void {
@@ -186,25 +194,33 @@ function buildOutline(label: string): void {
 }
 function pageHeading(label: string, part: string, number?: string): void {
   const heading = $('#lesson > h1');
-  if (number) heading.textContent = heading.textContent!.replace(/^\d\d\s*·\s*/, '');
+  const header = document.createElement('header');
+  header.className = 'chapter-opening';
   const meta = document.createElement('div');
   meta.className = 'chapter-meta';
-  meta.textContent = number ? `第 ${number} 章 / ${chapters.length}　·　${part}` : part;
-  heading.before(meta);
-  const tools = document.createElement('div');
-  tools.className = 'chapter-tools';
-  const outline = document.createElement('button');
-  outline.textContent = `${sections.length} 个小节 · 本章目录`;
-  outline.onclick = () => setOutline(true, true);
-  tools.append(outline);
-  const firstDemo = $('#lesson').querySelector<HTMLElement>('[data-figure]');
-  if (firstDemo) {
-    const demo = document.createElement('a');
-    demo.href = route + '#' + firstDemo.id;
-    demo.textContent = `${$('#lesson').querySelectorAll('[data-figure]').length} 个交互演示 ↓`;
-    tools.append(demo);
+  meta.textContent = number ? `第 ${number} 章　 /　 ${part}` : part;
+  heading.before(header);
+  header.append(meta, heading);
+  if (number) {
+    const [title, sub] = heading.textContent!.replace(/^\d\d\s*·\s*/, '').split('：');
+    heading.textContent = title;
+    if (sub) {
+      const subtitle = document.createElement('span');
+      subtitle.textContent = sub;
+      heading.append(subtitle);
+    }
+    header.append(chapterArt(Number(number)));
   }
-  heading.after(tools);
+  const figures = [...$('#lesson').querySelectorAll<HTMLElement>('[data-figure]')];
+  figures.forEach((figure, i) => {
+    const caption = figure.querySelector('h3')!;
+    const mark = document.createElement('a');
+    mark.className = 'figure-number';
+    mark.href = route + '#' + figure.id;
+    mark.textContent = '图 ' + (number ?? 'A') + '.' + (i + 1);
+    mark.title = '定位到此图';
+    caption.before(mark);
+  });
   $('#chapter-context').textContent = label;
 }
 async function showSource(path: string): Promise<void> {
@@ -235,7 +251,7 @@ async function showSource(path: string): Promise<void> {
 function chapterFooter(): void {
   const source = document.createElement('button');
   source.className = 'chapter-source';
-  source.textContent = '〈/〉 阅读本章完整 TypeScript 源码';
+  source.textContent = '查看本章源码　↗';
   source.onclick = () => void showSource('');
   $('#lesson').append(source);
   const index = chapters.indexOf(current),
@@ -358,9 +374,7 @@ async function navigate(query: string, push = true, historyPosition?: Position):
     document.title = `${label} — 从像素到光线`;
     buildOutline(label);
     pageHeading(label, appendix ? '附录与综合实践' : entry.part, appendix ? undefined : entry.id);
-    $('#reading-label').textContent = appendix
-      ? '附录 · ' + appendix.title
-      : `第 ${entry.id} / ${chapters.length} 章 · ${entry.part}`;
+    $('#reading-label').textContent = appendix?.title ?? '本章阅读进度';
     for (const link of $('#chapter-list').querySelectorAll<HTMLAnchorElement>('[data-chapter]')) {
       const active = !appendix && link.dataset.chapter === entry.id;
       link.classList.toggle('active', active);
@@ -373,6 +387,7 @@ async function navigate(query: string, push = true, historyPosition?: Position):
     for (const link of $('#appendix-list').querySelectorAll<HTMLAnchorElement>('a'))
       link.classList.toggle('active', link.dataset.appendix === appendix?.id);
     if (innerWidth < 900) setNavigation(false);
+    else revealDirectory();
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
@@ -399,6 +414,8 @@ for (const entry of chapters) {
     group.className = 'book-part';
     const heading = document.createElement('summary');
     heading.textContent = part = entry.part;
+    const last = chapters.filter((c) => c.part === part).at(-1)!;
+    heading.dataset.range = entry.id === last.id ? entry.id : entry.id + '–' + last.id;
     group.append(heading);
     $('#chapter-list').append(group);
   }
@@ -428,7 +445,10 @@ for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-directory]
 $('#toggle-navigation').onclick = () =>
   setNavigation(document.body.classList.contains('navigation-collapsed'));
 $('#navigation-scrim').onclick = () => setNavigation(false);
-$('#section-jump').onclick = () => setOutline(true, true);
+$('#section-jump').onclick = () => {
+  if (document.body.classList.contains('reading-focus')) $('#focus-reading').click();
+  setOutline(true, true);
+};
 $('#focus-reading').onclick = () => {
   const at = position();
   const focus = document.body.classList.toggle('reading-focus');
@@ -437,7 +457,7 @@ $('#focus-reading').onclick = () => {
     setNavigation(false);
   } else setNavigation(navigationBeforeFocus && innerWidth >= 900);
   $('#focus-reading').setAttribute('aria-pressed', String(focus));
-  $('#focus-reading').textContent = focus ? '退出专注' : '专注阅读';
+  $('#focus-reading span').textContent = focus ? '退出专注' : '专注阅读';
   void placeReading(at);
 };
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-font]'))

@@ -30,7 +30,7 @@ export class Turntable {
     this.state = { ...defaults, ...saved };
     host.className = 'turntable';
     host.innerHTML = `
-    <header><h3>唱盘朝哪边转？</h3>
+    <header><div><h3>唱盘朝哪边转？</h3></div>
       <div><button data-act="reset" aria-label="恢复初始状态" title="恢复初始状态">${icon('reset')}</button>
       <button data-act="source" aria-label="阅读计算源码" title="阅读计算源码">${icon('source')}</button></div>
     </header>
@@ -48,7 +48,7 @@ export class Turntable {
     <div class="tt-settings">
       <div class="tt-rate" role="group" aria-label="帧率"><span>帧率</span>
       ${[8, 12, 16, 24].map((f) => `<button data-fps="${f}">${f}</button>`).join('')}<span>fps</span></div>
-      <div class="tt-switches"><button data-act="mark">追踪标记</button><button data-act="trace">帧间转角</button></div>
+      <div class="tt-switches"><button data-act="mark">追踪标记<i aria-hidden="true"></i></button><button data-act="trace">帧间转角<i aria-hidden="true"></i></button></div>
     </div>
     <div class="tt-angles" hidden>
       <span>实际转角 <b data-val="step"></b></span><span>最近匹配 <b data-val="match"></b></span>

@@ -1,6 +1,6 @@
 import { Drawing, palette as c } from '../../figures/drawing.ts';
 import { plot, rectangle } from '../../figures/helpers.ts';
-import { number, choice, slider } from '../../figures/spec.ts';
+import { number, choice, toggle, slider } from '../../figures/spec.ts';
 import type { FigureSpec } from '../../figures/spec.ts';
 import {
   prefilteredCosine,
@@ -220,22 +220,32 @@ export const spectrum: FigureSpec = {
   id: 'sampling-spectrum',
   chapter: '05',
   source,
-  title: '频谱中的哪一根落入了基带？',
+  title: '哪条谱线落入了基带？',
   subtitle: '上图拖动 f 和基带右界，下图对照采样值。播放可展开复制谱。',
   defaults: { frequency: 7, rate: 8, phasePi: 0, filter: false },
   controls: [
     ...waveControls,
     slider('phasePi', '相位 / π', 0, 2, 0.01),
-    choice('filter', '采样前过滤', [
-      [false, '无'],
-      [true, '盒式'],
-    ]),
+    toggle('filter', '盒式预过滤'),
   ],
   examples: [
     { label: '折回', params: {} },
     { label: '相消', params: { frequency: 4, phasePi: 0.5 } },
     { label: '预过滤', params: { filter: true } },
   ],
+  preview(p) {
+    const f = number(p, 'frequency'),
+      rate = number(p, 'rate'),
+      phase = number(p, 'phasePi') * Math.PI;
+    const wave = (x: number, h = 0) => prefilteredCosine(x, f, h, phase);
+    return {
+      line: Array.from({ length: 113 }, (_, i) => [i / 112, wave(i / 112)]),
+      samples: Array.from({ length: rate + 1 }, (_, i) => [
+        i / rate,
+        wave(i / rate, p.filter ? 0.5 / rate : 0),
+      ]),
+    };
+  },
   compute(p, t) {
     const d = new Drawing([-0.085, 1.085, -0.13, 0.71]),
       f = number(p, 'frequency'),
@@ -306,6 +316,7 @@ export const spectrum: FigureSpec = {
       step: 0.1,
     });
     d.handle([x(rate / 2), 0.305], 'rate', '采样率', {
+      trackTo: [x(rate / 2), 0.49],
       axes: [0],
       limits: [2, 30, 0, 1],
       mapping: { offset: [0.5, 0], scale: [1 / (4 * extent), 1] },

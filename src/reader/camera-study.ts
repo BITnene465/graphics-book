@@ -1,3 +1,4 @@
+import { paintRange } from './parameters.ts';
 import katex from 'katex';
 import { EditHistory } from './history.ts';
 import { icon } from './icons.ts';
@@ -45,7 +46,7 @@ export class CameraStudy {
     host.setAttribute('aria-label', '两道拱门的像高怎样变化？');
     host.innerHTML = `
       <header class="cs-heading">
-        <div><span class="cs-kicker">相机研究 <span>01 / DOLLY ZOOM</span></span>
+        <div>
         <h3>两道拱门的像高怎样变化？</h3></div>
         <div class="cs-actions"><button class="cs-undo" title="撤销" aria-label="撤销">${icon('undo')}</button><button class="cs-redo" title="重做" aria-label="重做">${icon('redo')}</button><button class="cs-reset" type="button" title="恢复基准构图" aria-label="重置相机研究">${icon('reset')}</button></div>
       </header>
@@ -85,7 +86,7 @@ export class CameraStudy {
         <summary><span><i>01</i> 展开光路与推导</span><span class="cs-summary-mark">＋</span></summary>
         <div class="cs-explanation-body">
           <div class="cs-section-title"><span>同一场景的侧面剖视</span><small>拖动相机或 B，检验不同的距离关系</small></div>
-          <div class="cs-ray-wrap"><svg class="cs-rays" viewBox="0 0 960 200" role="group" aria-label="从相机到两道等高拱门的光线剖视，两个坐标轴使用相同空间尺度"><g class="cs-ray-art"></g><g class="cs-ray-labels"></g><g class="cs-ray-handle" data-ray-param="distance" role="slider" tabindex="0" aria-label="剖视相机距离" aria-valuemin="2.4" aria-valuemax="18"><rect x="-30" y="-28" width="60" height="56" fill="transparent"/><path d="M-18-8h20v16h-20zM2-4l9-5v18L2 4" fill="#203c49" stroke="#e6edf6" stroke-width="1.8"/><title>拖动相机</title></g><g class="cs-ray-handle" data-ray-param="gap" role="slider" tabindex="0" aria-label="剖视背景间隔" aria-valuemin="2" aria-valuemax="14"><rect x="-30" y="-40" width="60" height="80" fill="transparent"/><circle r="6" fill="#111824" stroke="#f4d66a" stroke-width="2"/><title>拖动背景 B</title></g></svg></div>
+          <div class="cs-ray-wrap"><svg class="cs-rays" viewBox="0 0 960 200" role="group" aria-label="从相机到两道等高拱门的光线剖视，两个坐标轴使用相同空间尺度"><g class="cs-ray-art"></g><g class="cs-ray-labels"></g><g class="cs-ray-handle" data-ray-param="distance" role="slider" tabindex="0" aria-label="剖视相机距离" aria-valuemin="2.4" aria-valuemax="18"><rect x="-30" y="-28" width="60" height="56" fill="transparent"/><path d="M-18-8h20v16h-20zM2-4l9-5v18L2 4" fill="#203c49" stroke="#212f48" stroke-width="1.8"/><title>拖动相机</title></g><g class="cs-ray-handle" data-ray-param="gap" role="slider" tabindex="0" aria-label="剖视背景间隔" aria-valuemin="2" aria-valuemax="14"><rect x="-30" y="-40" width="60" height="80" fill="transparent"/><circle r="6" fill="#fff" stroke="#cb8400" stroke-width="2"/><title>拖动背景 B</title></g></svg></div>
           <div class="cs-ray-distances"><span>相机到 A <b data-value="rayDistance">—</b></span><span>A 到 B <b data-value="gap">—</b></span></div>
           <div class="cs-argument">
             <p>相机后退，前景的深度从 <i>d</i> 增大；背景的深度则始终为 <i>d + Δ</i>。两者增加相同的距离，所占的比例却不同。</p>
@@ -350,20 +351,7 @@ export class CameraStudy {
   }
 
   drawItems(group: SVGElement, items: Primitive[]) {
-    const room: Record<string, string> = {
-      '#237e79': '#58c4dd',
-      '#eae5db': '#192333',
-      '#e7e1d5': '#202c3b',
-      '#f0ece3': '#182332',
-      '#f8f5ee': '#131e2e',
-      '#d2cbbb': '#3b5069',
-      '#d9d2c3': '#31445b',
-      '#ccc5b6': '#3b5069',
-      '#bec8c5': '#71849a',
-      '#175b59': '#397e8d',
-      '#80592e': '#a8883b',
-    };
-    const color = (hex: string) => room[hex] ?? plotColor(hex);
+    const color = (hex: string) => (hex === '#237e79' ? '#057d8b' : plotColor(hex));
     if (group.children.length !== items.length) {
       group.replaceChildren(
         ...items.map((item) =>
@@ -434,6 +422,7 @@ export class CameraStudy {
     for (const input of this.host.querySelectorAll<HTMLInputElement>('[data-param]')) {
       if (document.activeElement !== input)
         input.value = String(v[input.dataset.param as 'focal' | 'gap']);
+      paintRange(input);
     }
     const [xmin, xmax, ymin, ymax] = frame.panels.find((p) => p.key === 'rays')!.bounds;
     const scale = Math.min(896 / (xmax - xmin), 190 / (ymax - ymin));
@@ -446,8 +435,8 @@ export class CameraStudy {
       frame.items.filter((item) => item.panel === 'rays'),
     );
     const labels: [number, string, string][] = [
-      [-v.distance, '相机', '#e6edf6'],
-      [0, 'A', '#58c4dd'],
+      [-v.distance, '相机', '#212f48'],
+      [0, 'A', '#057d8b'],
       [v.gap, 'B', '#b88036'],
     ];
     this.$('.cs-ray-labels').replaceChildren(

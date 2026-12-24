@@ -26,6 +26,8 @@ export type Handle = {
   axes: number[];
   limits?: number[];
   panel?: string;
+  /** 若手柄位于辅助线端点，整条线都可以拖动。 */
+  trackTo?: number[];
   mapping?: { offset: number[]; scale: number[] };
   /** 参数空间中的离散步长，如一个像素或一个采样间隔。 */
   step?: number;

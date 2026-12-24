@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { figures, main } from './figures.ts';
+import { spectrum } from './wave-figures.ts';
 import { strobeFrame } from './temporal.ts';
 
 function example(id: string, label?: string) {
@@ -64,6 +65,25 @@ test('离散样本相同，谱线相消与过滤衰减可独立核对', () => {
   const filtered = example('sampling-spectrum', '预过滤');
   close(filtered.折回频率, -1);
   close(filtered['响应 H'], Math.sin((7 * Math.PI) / 8) / ((7 * Math.PI) / 8));
+});
+test('预设缩略图中的样本与实验使用同一个采样模型', () => {
+  const previews = spectrum.examples!.map(
+    (e) => spectrum.preview!({ ...spectrum.defaults, ...e.params }).samples,
+  );
+  const [fold, cancel, filtered] = previews;
+  close(fold[0][1], 0.95);
+  for (const [, y] of cancel) close(y, 0.5);
+  const t = (7 * Math.PI) / 8;
+  close(filtered[0][1], 0.5 + (0.45 * Math.sin(t)) / t);
+  const count = main.controls.find((c) => c.key === 'samples');
+  assert.ok(count && 'dots' in count && count.dots);
+  assert.deepEqual(count.dots(main.defaults)(4), [
+    [0.25, 0.25],
+    [0.75, 0.25],
+    [0.25, 0.75],
+    [0.75, 0.75],
+  ]);
+  assert.notDeepEqual(count.dots({ strategy: 'jitter' })(4), count.dots(main.defaults)(4));
 });
 test('三角形交界、内部和背景取自实际的可见性缓冲', () => {
   const edge = example('multisample-pixel', '交界');
