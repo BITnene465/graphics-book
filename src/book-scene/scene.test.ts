@@ -13,7 +13,7 @@ import { deskCamera, deskLightMatrix, renderDesk, deskImage } from './render.ts'
 import { rasterizeWorld, shadowQuery } from '../chapters/10-shadows/core.ts';
 import { reachLamp, deskMotion } from './motion.ts';
 import { deskMatte, lensImage } from './imaging.ts';
-import { opening } from './foundations.ts';
+import { opening, pipeline } from './foundations.ts';
 import { ending } from './animation-studies.ts';
 
 test('各章场景独立；修改位置、母线与相机不会污染下一章', () => {
@@ -216,4 +216,33 @@ test('终章运动使用解析误差与能量参照；细化显式步长减小�
   assert.ok(fine.positionError < coarse.positionError / 4);
   close(deskMotion(0.37, 'analytic', 0.1, 0.2).relativeEnergy, 1);
   close(deskMotion(0.5, 'analytic', 0.1, 0.2).displacement, 0.4);
+});
+
+test('从第 01 章的像素到第 11 章的表面，再到第 39 章的一个周期', () => {
+  const first = opening.compute(opening.defaults, 0).values;
+  assert.deepEqual(first['行 / 列'], [70, 116]);
+  assert.equal(first.数组起点, 40668);
+  assert.deepEqual(first['sRGB / 8 位'], [139, 80, 41]);
+  const surface = pipeline.compute(pipeline.defaults, 0).values;
+  assert.equal(surface.对象, '斜纹小球');
+  assert.deepEqual(surface.线性RGB, first.线性RGB);
+  assert.deepEqual(
+    pipeline.compute({ ...pipeline.defaults, mode: 'albedo' }, 0).values['显示前的 RGB'],
+    [0.65, 0.2, 0.055],
+  );
+  const frames = ending.examples!.map(
+    (e) => ending.compute({ ...ending.defaults, ...e.params }, e.progress!).values,
+  );
+  for (const frame of frames) assert.deepEqual(frame['行 / 列'], first['行 / 列']);
+  assert.equal(frames[1].像素对象, '桌面');
+  assert.deepEqual(frames[2].线性RGB, first.线性RGB);
+  for (const [i, error, energy, red] of [
+    [3, 0.1252, 2.6511, 0.1448],
+    [4, 0.0558, 1.6355, 0.1653],
+  ]) {
+    const frame = frames[i];
+    assert.ok(Math.abs(Number(frame['对解析位置的误差 / m']) - error) < 5e-5);
+    assert.ok(Math.abs(Number(frame.相对能量) - energy) < 5e-5);
+    assert.ok(Math.abs((frame.线性RGB as number[])[0] - red) < 5e-5);
+  }
 });

@@ -27,6 +27,8 @@ export type Handle = {
   limits?: number[];
   panel?: string;
   mapping?: { offset: number[]; scale: number[] };
+  /** 参数空间中的离散步长，如一个像素或一个采样间隔。 */
+  step?: number;
 };
 export type Panel = { key: string; bounds: Bounds; columns: number };
 export type Frame<V = Record<string, unknown>> = {

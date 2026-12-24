@@ -59,6 +59,17 @@ export function wheelCoordinates(resolution = 128) {
     };
   });
 }
+// 半径和极角只取决于像素位置。曝光时先平均亮度，再给盘面着色。
+function drawWheel(resolution: number, brightness: (angle: number) => number) {
+  const data = new Float64Array(resolution * resolution * 3),
+    tint = [0.2, 0.57, 0.96],
+    background = [0.013, 0.019, 0.029];
+  wheelCoordinates(resolution).forEach(({ angle, envelope }, i) => {
+    const intensity = brightness(angle);
+    for (let c = 0; c < 3; c++) data[3 * i + c] = background[c] + envelope * intensity * tint[c];
+  });
+  return data;
+}
 export function wheelFrame(
   time: number,
   speed = 1,
@@ -66,14 +77,9 @@ export function wheelFrame(
   resolution = 128,
   duration = 0,
 ): Float64Array {
-  const data = new Float64Array(resolution * resolution * 3),
-    tint = [0.2, 0.57, 0.96],
-    background = [0.013, 0.019, 0.029];
-  wheelCoordinates(resolution).forEach(({ angle, envelope }, i) => {
-    const intensity = cosineExposure(time, duration, -blades * speed, blades * angle);
-    for (let c = 0; c < 3; c++) data[3 * i + c] = background[c] + envelope * intensity * tint[c];
-  });
-  return data;
+  return drawWheel(resolution, (angle) =>
+    cosineExposure(time, duration, -blades * speed, blades * angle),
+  );
 }
 export const wheelReference = (
   center: number,
@@ -90,8 +96,26 @@ export function wheelExposure(
   blades = 8,
   resolution = 128,
 ): Float64Array {
-  const result = new Float64Array(resolution * resolution * 3);
-  for (const t of midpointTimes(center, duration, samples))
-    wheelFrame(t, speed, blades, resolution).forEach((v, i) => (result[i] += v / samples));
-  return result;
+  const times = midpointTimes(center, duration, samples);
+  return drawWheel(resolution, (angle) => {
+    let sum = 0;
+    for (const t of times) sum += cosineSignal(t, -blades * speed, blades * angle);
+    return sum / samples;
+  });
+}
+
+/** 相邻两帧中，转盘实际转过的角度和最近一条刻线的位移。 */
+export function strobeFrame(time: number, fps: number, marked: boolean) {
+  const frame = Math.floor(time * fps + 1e-10);
+  const interval = 360 / fps;
+  // 一枚独特标记使可辨认的周期从 1/8 圈变为一整圈。
+  const step = (360 * apparentSpeed(1, fps, marked ? 1 : 8)) / fps;
+  return {
+    frame,
+    time: frame / fps,
+    angle: 360 * time,
+    recorded: frame * interval,
+    interval,
+    step,
+  };
 }

@@ -308,9 +308,10 @@ async function navigate(query: string, push = true, historyPosition?: Position):
         });
       }
     } else {
-      const [lesson, figures] = await Promise.all([
+      const [lesson, figures, study] = await Promise.all([
         chapterText(entry, (path) => contents[path]()),
         chapterFigures(entry.slug),
+        entry.id === '05' ? import('./turntable.ts') : null,
       ]);
       const SceneView = sceneChapters.has(entry.id)
         ? (await import('./scene-view.ts')).SceneView
@@ -321,30 +322,33 @@ async function navigate(query: string, push = true, historyPosition?: Position):
       for (const slot of $('#lesson').querySelectorAll<HTMLElement>('[data-figure]')) {
         const id = slot.dataset.figure!,
           state = reading?.demos[id];
-        const view =
-          id === 'camera-framing'
-            ? new CameraStudy(
-                slot,
-                () => void showSource(`/src/chapters/${entry.slug}/framing.ts`),
-                state as CameraSnapshot | undefined,
-              )
-            : id === 'main' && SceneView
-              ? new SceneView(
-                  slot,
-                  entry.id,
-                  (path) => void showSource(path),
-                  undefined,
-                  state as SceneSnapshot | undefined,
-                )
-              : figures.has(id)
-                ? new FigureView(
-                    slot,
-                    figures.get(id)!,
-                    (path) => void showSource(path),
-                    state as FigureSnapshot | undefined,
-                  )
-                : null;
-        if (!view) throw new Error(`演示未注册：${entry.id}/${id}`);
+        const source = (path: string) => void showSource(path);
+        let view: Mounted['view'];
+        if (id === 'camera-framing') {
+          view = new CameraStudy(
+            slot,
+            () => source(`/src/chapters/${entry.slug}/framing.ts`),
+            state as CameraSnapshot | undefined,
+          );
+        } else if (id === 'turntable' && study) {
+          view = new study.Turntable(
+            slot,
+            () => source(`/src/chapters/${entry.slug}/temporal.ts`),
+            state as import('./turntable.ts').TurntableState | undefined,
+          );
+        } else if (id === 'main' && SceneView) {
+          view = new SceneView(
+            slot,
+            entry.id,
+            source,
+            undefined,
+            state as SceneSnapshot | undefined,
+          );
+        } else {
+          const spec = figures.get(id);
+          if (!spec) throw new Error(`演示未注册：${entry.id}/${id}`);
+          view = new FigureView(slot, spec, source, state as FigureSnapshot | undefined);
+        }
         mounted.push({ id, view });
       }
       chapterFooter();

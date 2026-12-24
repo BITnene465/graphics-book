@@ -821,9 +821,43 @@ button {
   }
 }
 @media (max-width: 700px) {
+  .prose > details > table,
   .prose > table {
     display: block;
     overflow-x: auto;
     max-width: 100%;
   }
+}
+
+.prose > details {
+  margin-block: 23px;
+  border-block: 1px solid #dbe2dd;
+}
+.prose > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 15px 0;
+  color: #276662;
+  cursor: pointer;
+  font: 500 0.94em/1.65 var(--sans);
+  list-style: none;
+}
+.prose > details > summary::-webkit-details-marker {
+  display: none;
+}
+.prose > details > summary::after {
+  content: '＋';
+  font-size: 17px;
+  color: #52837a;
+}
+.prose > details[open] > summary::after {
+  content: '−';
+}
+.prose > details[open] > summary {
+  border-bottom: 1px dotted #cdd9d5;
+}
+.prose > details > p {
+  margin-block: 16px;
 }

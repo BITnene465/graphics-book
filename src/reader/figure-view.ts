@@ -74,13 +74,14 @@ export class FigureView {
     this.views = new Map(saved?.views ?? []);
     this.panel = saved?.panel ?? '';
     host.className = 'figure-study';
-    host.innerHTML = `<header class="figure-heading"><div><span class="figure-kicker">${spec.chapter} / 交互研究</span><h3>${spec.title}</h3><p>${spec.subtitle}</p></div><div class="figure-actions"><button data-action="source" title="阅读计算源码">〈/〉</button><button data-action="undo" title="撤销">↶</button><button data-action="reset" title="恢复初始状态">↺</button><button data-action="fullscreen" title="全屏">⛶</button></div></header><div class="figure-layout"><div class="figure-stage" aria-label="${spec.title}"></div><aside class="figure-controls" aria-label="实验参数"></aside></div><div class="figure-timeline"><button data-action="play" aria-label="播放">▶</button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="演示进度"><output>1.000</output></div><div class="figure-readout"><div class="figure-formula"></div><dl class="figure-metrics"></dl></div><p class="figure-error" role="status" hidden></p>`;
+    host.innerHTML = `<header class="figure-heading"><div><h3>${spec.title}</h3><p>${spec.subtitle}</p></div><div class="figure-actions"><button data-action="source" title="阅读计算源码">〈/〉</button><button data-action="undo" title="撤销">↶</button><button data-action="reset" title="恢复初始状态">↺</button><button data-action="fullscreen" title="全屏">⛶</button></div></header><div class="figure-layout"><div class="figure-stage" aria-label="${spec.title}"></div><aside class="figure-controls" aria-label="实验参数"></aside></div><div class="figure-timeline"><button data-action="play" aria-label="播放">▶</button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="演示进度"><output>1.000</output></div><div class="figure-readout"><div class="figure-formula"></div><dl class="figure-metrics"></dl></div><p class="figure-error" role="status" hidden></p>`;
     this.stage = host.querySelector('.figure-stage')!;
     const redo = document.createElement('button');
     redo.dataset.action = 'redo';
     redo.title = '重做';
     host.querySelector('[data-action="undo"]')!.after(redo);
     compactActions(host, this.abort.signal);
+    if (spec.pairedImages) host.classList.add('paired-images');
     this.controls = host.querySelector('.figure-controls')!;
     this.metrics = host.querySelector('.figure-metrics')!;
     this.formula = host.querySelector('.figure-formula')!;
@@ -92,7 +93,7 @@ export class FigureView {
     const toolbar = document.createElement('div');
     toolbar.className = 'figure-viewport-bar';
     toolbar.innerHTML =
-      '<span class="figure-selection">图解</span><div><button data-action="zoom-out" title="缩小">−</button><button data-action="view-home" title="恢复视图">适应</button><button data-action="zoom-in" title="放大">＋</button></div>';
+      '<span class="figure-selection"></span><div><button data-action="zoom-out" title="缩小">−</button><button data-action="view-home" title="恢复视图">适应</button><button data-action="zoom-in" title="放大">＋</button></div>';
     this.stage.after(toolbar);
     const coordinates = document.createElement('div');
     coordinates.className = 'figure-coordinates';
@@ -131,15 +132,33 @@ export class FigureView {
       fn: (e: HTMLElementEventMap[K]) => void,
     ) => el.addEventListener(type, fn, { signal: this.abort.signal });
     on(host.querySelector('[data-action="source"]')!, 'click', () => openSource(spec.source));
-    on(host.querySelector('[data-action="reset"]')!, 'click', () => {
+    const loadExample = (params: Params, progress?: number) => {
       this.remember();
-      this.params = structuredClone(spec.defaults);
-      this.progress = spec.initialProgress ?? 1;
+      this.params = structuredClone({ ...spec.defaults, ...params });
+      this.progress = progress ?? spec.initialProgress ?? 1;
       this.playing = false;
       this.views.clear();
+      this.panel = '';
+      this.selected = '';
+      this.host.querySelector('.figure-selection')!.textContent = '';
       this.sync();
       this.schedule();
-    });
+    };
+    on(host.querySelector('[data-action="reset"]')!, 'click', () => loadExample({}));
+    if (spec.examples?.length) {
+      const row = document.createElement('div');
+      row.className = 'figure-examples';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', '复现正文算例');
+      row.innerHTML = '<span>算例</span>';
+      for (const example of spec.examples) {
+        const button = document.createElement('button');
+        button.textContent = example.label;
+        on(button, 'click', () => loadExample(example.params, example.progress));
+        row.append(button);
+      }
+      host.querySelector('.figure-heading')!.after(row);
+    }
     on(host.querySelector('[data-action="undo"]')!, 'click', () => {
       this.restore(this.history.undo(this.snapshot()));
     });
@@ -175,7 +194,11 @@ export class FigureView {
             ? this.history.redo(this.snapshot())
             : this.history.undo(this.snapshot()),
         );
-      } else if (event.code === 'Space' && !(event.target as Element).closest('button')) {
+      } else if (
+        spec.animated !== false &&
+        event.code === 'Space' &&
+        !(event.target as Element).closest('button')
+      ) {
         event.preventDefault();
         this.playing = !this.playing;
         if (this.playing && this.progress >= 1) this.progress = 0;
@@ -209,6 +232,8 @@ export class FigureView {
       if ('options' in control) {
         const buttons = document.createElement('div');
         buttons.className = 'figure-segments';
+        if (control.options.every((o) => /^\d{1,3}$/.test(o.label)))
+          buttons.classList.add('is-numeric');
         for (const option of control.options) {
           const button = document.createElement('button');
           button.textContent = option.label;
@@ -300,6 +325,24 @@ export class FigureView {
   }
   private sync(): void {
     this.syncHistory();
+    this.spec.examples?.forEach((e, i) => {
+      const params = { ...this.spec.defaults, ...e.params };
+      this.host
+        .querySelectorAll('.figure-examples button')
+        [i].setAttribute(
+          'aria-pressed',
+          String(
+            Object.keys(params).every(
+              (key) => JSON.stringify(this.params[key]) === JSON.stringify(params[key]),
+            ) &&
+              (e.progress === undefined || e.progress === this.progress),
+          ),
+        );
+    });
+    this.spec.controls.forEach((control, i) => {
+      if (control.visible)
+        (this.controls.children[i] as HTMLElement).hidden = !control.visible(this.params);
+    });
     for (const input of this.controls.querySelectorAll<HTMLInputElement>('input[data-key]')) {
       input.value = String(this.params[input.dataset.key!]);
       input.style.setProperty(
@@ -355,10 +398,15 @@ export class FigureView {
       const handle = this.frame.handles.find(
         (h) => `${h.key}:${h.index ?? ''}:${h.panel ?? ''}` === this.selected,
       );
-      this.host.querySelector<HTMLElement>('.figure-coordinates')!.hidden = !handle;
+      this.host.querySelector<HTMLElement>('.figure-coordinates')!.hidden =
+        !handle || (typeof this.params[handle.key] === 'number' && !!handle.mapping);
+      if (!handle && this.selected) this.host.querySelector('.figure-selection')!.textContent = '';
       if (handle) {
         this.host.querySelector('.figure-selection')!.textContent = handle.label || handle.key;
         for (const field of this.host.querySelectorAll<HTMLInputElement>('[data-coordinate]')) {
+          field.hidden =
+            typeof this.params[handle.key] === 'number' &&
+            !handle.axes.includes(Number(field.dataset.coordinate));
           if (field.readOnly)
             field.value = String(Number(handle.at[Number(field.dataset.coordinate)].toFixed(3)));
         }
@@ -421,6 +469,9 @@ export class FigureView {
         canvas.style.aspectRatio = String(ratio);
         canvas.style.minWidth = '0';
         canvas.dataset.active = String(panel.key === this.panel);
+        const index = panels.indexOf(panel);
+        if (this.stage.children[index] !== canvas)
+          this.stage.insertBefore(canvas, this.stage.children[index]);
       }
       // 先完成网格布局，再按各面板的实际像素比例排版文字和手柄。
       for (const panel of panels) {
@@ -584,19 +635,34 @@ export class FigureView {
     const active = canvas.querySelector(':focus')?.getAttribute('data-handle');
     canvas.replaceChildren(group);
     if (key) {
+      const labelY = 22 * pixel - Math.max(0, canvas.clientHeight * pixel - height) / 2;
       const caption = svg('text', {
         x: 14 * pixel,
-        y: 22 * pixel,
-        fill: '#aebfd1',
+        y: labelY,
+        fill: '#d9e4e9',
         'font-size': 11 * pixel,
         stroke: '#101722',
-        'stroke-width': 5 * pixel,
+        'stroke-width': 3 * pixel,
         'paint-order': 'stroke fill',
         'pointer-events': 'none',
         class: 'figure-panel-caption',
       });
       caption.textContent = key;
       canvas.append(caption);
+      if (this.spec.pairedImages) {
+        const badge = svg('rect', {
+          x: 7 * pixel,
+          y: labelY - 14 * pixel,
+          width: caption.getComputedTextLength() + 13 * pixel,
+          height: 20 * pixel,
+          rx: 3 * pixel,
+          fill: '#101722',
+          opacity: 0.9,
+          'pointer-events': 'none',
+          class: 'figure-panel-caption',
+        });
+        canvas.insertBefore(badge, caption);
+      }
     }
     if (active)
       canvas.querySelector<SVGElement>(`[data-handle="${active}"]`)?.focus({ preventScroll: true });
@@ -812,10 +878,15 @@ export class FigureView {
         if (!target || !event.key.startsWith('Arrow')) return;
         event.preventDefault();
         const handle = this.frame!.handles[Number(target.getAttribute('data-handle'))];
-        const step = event.shiftKey ? 0.01 : 0.05,
-          at = [...handle.at];
-        at[0] += event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
-        at[1] += event.key === 'ArrowUp' ? step : event.key === 'ArrowDown' ? -step : 0;
+        const at = [...handle.at];
+        const step = (axis: number) =>
+          handle.step
+            ? handle.step * Math.abs(handle.mapping?.scale[axis] ?? 1)
+            : event.shiftKey
+              ? 0.01
+              : 0.05;
+        at[0] += event.key === 'ArrowRight' ? step(0) : event.key === 'ArrowLeft' ? -step(0) : 0;
+        at[1] += event.key === 'ArrowUp' ? step(1) : event.key === 'ArrowDown' ? -step(1) : 0;
         this.remember();
         this.selected = `${handle.key}:${handle.index ?? ''}:${handle.panel ?? ''}`;
         this.moveHandle(handle, at, this.params);
@@ -825,9 +896,12 @@ export class FigureView {
     );
   }
   private moveHandle(handle: Handle, point: number[], previous: Params): void {
-    const at = point.map(
-      (x, i) => (x - (handle.mapping?.offset[i] ?? 0)) / (handle.mapping?.scale[i] ?? 1),
-    );
+    const at = point.map((x, i) => {
+      const value = (x - (handle.mapping?.offset[i] ?? 0)) / (handle.mapping?.scale[i] ?? 1);
+      return handle.step
+        ? Number((Math.round(value / handle.step) * handle.step).toFixed(8))
+        : value;
+    });
     if (handle.limits) {
       at[0] = Math.max(handle.limits[0], Math.min(handle.limits[1], at[0]));
       at[1] = Math.max(handle.limits[2], Math.min(handle.limits[3], at[1]));

@@ -47,3 +47,19 @@ test('正文循环 include 给出错误，不无限递归', async () => {
     /循环引用/,
   );
 });
+
+test('正文中的实验链接指向实际嵌入该章的演示', async () => {
+  const lessons = new Map<string, string>();
+  for (const chapter of chapters)
+    lessons.set(
+      chapter.slug.slice(3),
+      await chapterText(chapter, (path) => readFile('.' + path, 'utf8')),
+    );
+  for (const [slug, text] of lessons) {
+    for (const [, target, id] of text.matchAll(/\]\((?:\?chapter=([\w-]+))?#demo-([\w-]+)\)/g))
+      assert.ok(
+        lessons.get(target ?? slug)?.includes('[[demo:' + id + ']]'),
+        slug + ' → ' + (target ?? slug) + '/' + id,
+      );
+  }
+});

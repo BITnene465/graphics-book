@@ -86,6 +86,14 @@ export const ending: FigureSpec = {
   initialProgress: 0,
   duration: 8,
   defaults: { ...openingDefaults, method: 'analytic', step: 0.1, amplitude: 0.2 },
+  pairedImages: true,
+  examples: [
+    { label: '起点', params: {}, progress: 0 },
+    { label: '半周期', params: {}, progress: 0.5 },
+    { label: '一周期', params: {}, progress: 1 },
+    { label: 'Euler · 40 步', params: { method: 'explicit' }, progress: 1 },
+    { label: 'Euler · 80 步', params: { method: 'explicit', step: 0.05 }, progress: 1 },
+  ],
   controls: [
     choice('method', '状态推进', [
       ['analytic', '解析解'],
@@ -93,7 +101,10 @@ export const ending: FigureSpec = {
       ['symplectic', '辛 Euler'],
       ['verlet', 'Verlet'],
     ]),
-    slider('step', '最大时间步长', 0.02, 0.2, 0.01, 's'),
+    {
+      ...slider('step', '最大时间步长', 0.02, 0.2, 0.01, 's'),
+      visible: (p) => p.method !== 'analytic',
+    },
     slider('amplitude', '位移尺度', 0.05, 0.3, 0.01, 'm'),
   ],
   compute(p, progress) {
@@ -111,7 +122,7 @@ export const ending: FigureSpec = {
       probe = pixelPanels(d, frame, vec2(p, 'probe'));
     d.values = {
       '时间 / s': motion.time,
-      '本次步长 / s': motion.dt,
+      ...(p.method === 'analytic' ? {} : { '本次步长 / s': motion.dt }),
       相对能量: motion.relativeEnergy,
       '对解析位置的误差 / m': motion.positionError,
       灯头目标: motion.reachable ? '可达' : '超出范围',

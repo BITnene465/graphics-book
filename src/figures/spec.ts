@@ -3,9 +3,10 @@ import type { Vec2, Vec3 } from '../math/vector.ts';
 
 export type ParamValue = number | string | boolean | number[] | number[][];
 export type Params = Record<string, ParamValue>;
-export type Control =
+export type Control = { visible?: (p: Params) => boolean } & (
   | { key: string; label: string; min: number; max: number; step?: number; unit?: string }
-  | { key: string; label: string; options: { value: string | number | boolean; label: string }[] };
+  | { key: string; label: string; options: { value: string | number | boolean; label: string }[] }
+);
 export type FigureSpec = {
   id: string;
   chapter: string;
@@ -14,6 +15,9 @@ export type FigureSpec = {
   source: string;
   defaults: Params;
   controls: Control[];
+  /** 从初始状态复现实例，未列出的参数取默认值。 */
+  examples?: { label: string; params: Params; progress?: number }[];
+  pairedImages?: boolean;
   /** 这些空间子图可直接环绕；共用 azimuth/elevation 角度参数。 */
   orbitPanels?: string[];
   compute: (params: Params, progress: number) => Frame;

@@ -7,6 +7,8 @@ import type { Vec2 } from '../../math/vector.ts';
 import { barycentric, isInside } from './core.ts';
 import type { Triangle2 } from './core.ts';
 import { triangleCoverage } from './raster.ts';
+import { linearToSrgb } from '../01-pixels/core.ts';
+import { triangle as deskFigure } from '../../book-scene/surface-studies.ts';
 
 const defaults = {
   vertices: [
@@ -16,25 +18,44 @@ const defaults = {
   ],
   point: [0.1, 0.1],
 };
-function areaFrame(p: Params) {
-  const d = new Drawing([-2.6, 2.6, -1.9, 2.2]),
+const vertices = [
+  [0, 0],
+  [2, 0],
+  [0, 2],
+];
+const examples = [
+  { label: '手算点', params: { vertices, point: [0.5, 0.5] } },
+  { label: '顶点 A', params: { vertices, point: [0, 0] } },
+  { label: '边 BC', params: { vertices, point: [1, 1] } },
+  { label: '外部', params: { vertices, point: [1.5, 1.5] } },
+];
+function areaFrame(p: Params, split = true) {
+  const d = new Drawing([-2.6, 2.6, -1.9, 2.45]),
     vertices = points(p, 'vertices') as Triangle2,
     point = vec2(p, 'point'),
-    weights = barycentric(point, vertices),
     colors = [palette.blue, palette.green, palette.red];
-  grid(d, [-2.6, 2.6, -1.9, 2.2], 0.5);
+  grid(d, d.bounds, 0.5);
   for (let i = 0; i < 3; i++) {
-    d.polygon([point, vertices[(i + 1) % 3], vertices[(i + 2) % 3]], colors[i], 0.2);
+    if (split) d.polygon([point, vertices[(i + 1) % 3], vertices[(i + 2) % 3]], colors[i], 0.2);
     d.handle(vertices[i], 'vertices', ['A', 'B', 'C'][i], { index: i });
+    d.text([vertices[i][0] - 0.18, vertices[i][1] + 0.18], ['A', 'B', 'C'][i], palette.ink, 12);
   }
   d.line([...vertices, vertices[0]], palette.ink, 2);
   d.handle(point, 'point', 'P');
+  let weights;
+  try {
+    weights = barycentric(point, vertices);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    d.values = { 状态: '三角形退化，请移开一个顶点' };
+    return d;
+  }
   d.values = {
     'λ A': weights[0],
     'λ B': weights[1],
     'λ C': weights[2],
     总和: weights.reduce((a, b) => a + b, 0),
-    在三角形内: isInside(weights),
+    覆盖: isInside(weights) ? '是' : '否',
   };
   d.formula = 'P=\\lambda_A A+\\lambda_B B+\\lambda_C C,\\quad\\sum_i\\lambda_i=1';
   return d;
@@ -48,6 +69,7 @@ export const figures: FigureSpec[] = [
     subtitle: '顶点和探针都可拖动；三角形外的权重允许为负。',
     source: '/src/chapters/04-barycentric/core.ts',
     defaults,
+    examples,
     controls: [],
     animated: false,
     compute: (p) => areaFrame(p).result(),
@@ -120,6 +142,7 @@ export const main: FigureSpec = {
   subtitle: '同一份重心权重同时决定位置、颜色与覆盖。',
   source: '/src/chapters/04-barycentric/core.ts',
   defaults: { ...defaults, density: 30, mode: 'color' },
+  examples,
   controls: [
     slider('density', '采样密度', 8, 72, 1),
     choice('mode', '显示', [
@@ -130,12 +153,18 @@ export const main: FigureSpec = {
   ],
   animated: false,
   compute(p) {
-    const d = areaFrame(p),
+    const d = areaFrame(p, false),
       v = points(p, 'vertices') as Triangle2,
       n = number(p, 'density'),
       step = 4 / n;
+    if (d.values.状态) return d.result();
+    const color = barycentric(vec2(p, 'point'), v);
+    if (p.mode === 'color' && isInside(color)) {
+      d.values['线性 RGB'] = color;
+      d.values['sRGB / 8 位'] = color.map((x) => Math.round(255 * linearToSrgb(x)));
+    }
     const fill = [];
-    for (let y = -1.8; y < 2; y += step)
+    for (let y = -1.8; y <= 2.1; y += step)
       for (let x = -2.2; x < 2.2; x += step) {
         const w = barycentric([x, y], v);
         if (!isInside(w)) continue;
@@ -149,4 +178,3 @@ export const main: FigureSpec = {
     return d.result();
   },
 };
-import { triangle as deskFigure } from '../../book-scene/surface-studies.ts';

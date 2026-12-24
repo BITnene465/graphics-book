@@ -2,7 +2,7 @@
 
 前半章介绍了平面点相对于三角形的位置与属性计算。将这一计算应用于图像中的像素中心，即可生成图像。以下把边函数、包围盒、共享边归属、裁剪与颜色插值连接成可逐步检查的光栅流程。
 
-需要重点检查三个结果：为什么一个方形拆成两个三角形后不应多出一条接缝；为什么一个顶点越过近平面不意味着整个三角形消失；为什么光栅器返回的应该包括像素位置与权重，而不只是最终颜色。
+把一个方形沿对角线切成两个三角形。如果对角线恰好穿过一个样本，两面都写入会怎样？两面都跳过又会怎样？
 
 先约定输入坐标：本章的 `rasterizeTriangle()` 使用左下原点、y 向上的连续几何屏幕坐标，`clipToScreen()` 也遵守这个约定。[第 03 章](?chapter=camera)的 `viewport()` 则为了线框显示，已经输出了左上原点、y 向下的坐标。若从那个接口接入，这里必须先换成 $y_{\rm up}=H-y_{\rm down}$，不能再把已翻转的坐标原样交给光栅器。例如高 480 时，y_down=120 对应 y_up=360。后面写入数组才会使用整数行号转换 $\mathrm{row}=H-1-y_{\rm index}$；连续边界坐标与整数像素索引使用不同的转换公式。
 
@@ -188,13 +188,13 @@ $$
 
 **练习二：追踪一次裁剪。** 取齐次点 A=(-0.8,-0.6,0,1)、B=(0.8,-0.6,0,1)、C=(0,0.8,-2,1)：只有 C 越过近平面，其他四个侧面不会干扰。给三个点分别分配属性 (1,0,0)、(0,1,0)、(0,0,1)。调用 `clipPolygon()` 后，应看到四个点；两个新点的第三个属性分量都是 1/2。验证每个输出点都满足六个不等式，并验证 按输出属性加权原始齐次顶点 能重建它的位置。
 
-这两项练习分别检查“离散样本只归属一次”和“新几何与新属性来自同一个插值参数”。`core.test.ts` 还检查权重重建、反向绕序、退化输入、共享边覆盖，以及裁剪交点与属性的一致性。运行它时先读测试要证明什么，再读实现；测试通过只能证明所列检查成立，仍需解释其几何依据。
+用 [core.test.ts](core.test.ts) 核对两个不变量。翻转三角形绕序，同一顶点的权重保持不变。裁剪产生新顶点时，几何位置与属性共用一个边参数。
 
 ```bash
 npm test
 ```
 
-至此已建立从三角形到像素的光栅流程。仅在像素中心取样时，边缘仍可能呈现阶梯状，并在移动时闪烁。下一章通过像素范围内的积分研究采样与抗锯齿；随后，深度与遮挡章节将确定同一样本位置上的可见表面。覆盖、采样与可见性因而分别对应几何归属、区域平均与前后关系。
+如果三角形很窄，它可能从两列像素中心之间穿过，覆盖测试一次也命不中。[第 05 章](?chapter=sampling#demo-main)将这条窄边平移四分之一像素，观察轮廓怎样出现和消失。
 
 ## 14 · 进一步阅读
 
@@ -202,6 +202,6 @@ npm test
 
 1. [GAMES101 第 5 讲](https://sites.cs.ucsb.edu/~lingqi/teaching/resources/GAMES101_Lecture_05.pdf)：第 32–43 页，函数采样、三条边判断、共享边问题与包围盒。
 2. [PBRT 第 4 版 §6.5.3，Triangle Meshes](https://pbr-book.org/4ed/Shapes/Triangle_Meshes)：有向边函数与重心权重；它的具体上下文是射线与三角形求交。
-3. [PBRT §6.8.4，Robust Triangle Intersections](https://pbr-book.org/4ed/Shapes/Managing_Rounding_Error#RobustTriangleIntersections)：为什么共享边上的数值一致性是算法的一部分。本节使用固定子像素的光栅方案，并未照搬该书的浮点射线算法。
+3. [PBRT §6.8.4，Robust Triangle Intersections](https://pbr-book.org/4ed/Shapes/Managing_Rounding_Error#RobustTriangleIntersections)：为什么共享边上的数值一致性是算法的一部分。对照固定子像素网格与浮点射线的边界处理。
 4. [Direct3D 11.3 功能规范 §3.4.1–3.4.2](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#3.4%20Rasterization%20Rules)：子像素量化与 top-left 归属。本书方向条件由 y 向上约定重新推导。
 5. [OpenGL 4.6 核心规范 §13.7–13.7.1](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)：齐次裁剪与新顶点属性处理。

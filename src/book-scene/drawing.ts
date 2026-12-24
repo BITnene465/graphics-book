@@ -104,7 +104,7 @@ export function pixelPanels(
   d: Drawing,
   frame: ReturnType<typeof renderDesk>,
   point: Vec2,
-  title = '台灯、小球与桌面',
+  title = '成像',
 ) {
   const { width, height } = frame,
     aspect = width / height;
@@ -138,12 +138,33 @@ export function pixelPanels(
     }
   imagePanel(
     d,
-    '同一像素的 7 × 7 邻域',
+    '7 × 7 邻域',
     size,
     size,
     data,
     1,
     () => {
+      for (let k = 1; k < size; k++) {
+        const a = (2 * k) / size - 1;
+        d.line(
+          [
+            [a, -1],
+            [a, 1],
+          ],
+          '#10212a',
+          0.7,
+          0.32,
+        );
+        d.line(
+          [
+            [-1, a],
+            [1, a],
+          ],
+          '#10212a',
+          0.7,
+          0.32,
+        );
+      }
       d.line(
         [
           [-1 / 7, -1 / 7],

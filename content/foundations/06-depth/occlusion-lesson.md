@@ -26,7 +26,7 @@ $$
 
 矩形必须包住经过裁剪后可能产生的全部覆盖，最近深度必须确实是下界；深度约定、采样和误差处理须一致。跨近平面的投影不能仅对未经裁剪的角点做除法。移动相机或遮挡物后，旧深度缓冲可能失效；上一帧的预测也不是当前帧的证明。透明表面、会丢弃片元或改变深度的着色程序，需要额外条件。
 
-本演示直接给出屏幕矩形和深度界，以隔离范围判断；它不把这项筛选自动接入所有三维场景。[NVIDIA 的遮挡剔除说明](https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-29-efficient-occlusion-culling)还讨论了硬件查询、保守包围体以及等待查询结果的成本。这里的 CPU 数组参考实现不代表具体 GPU 的执行时间。
+给定屏幕矩形和深度界后，层级查询的代价取决于访问了多少个节点。[NVIDIA 的遮挡剔除说明](https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-29-efficient-occlusion-culling)还讨论了硬件查询、保守包围体以及等待查询结果的成本。
 
 ## 10 · 小物体剔除：允许丢失什么？
 

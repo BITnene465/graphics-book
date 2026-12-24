@@ -1,18 +1,20 @@
 # 从像素到光线
 
-一本可以直接操作的中文计算机图形学教材。推导、可视化与实际运行的 TypeScript 源码放在同一书页：拖动三角形观察重心权重，改变相机理解透视，在三维场景里检查一个像素如何生成。
+一本把推导、实验和 TypeScript 源码放在同一书页的中文计算机图形学教材。适合会编程、接触过少量线性代数的读者。
 
-**[在线阅读](https://bitnene465.github.io/graphics-book/)** · [GitHub 源码](https://github.com/BITnene465/graphics-book)
+**[在线阅读](https://bitnene465.github.io/graphics-book/)** · [下载静态站点](https://github.com/BITnene465/graphics-book/releases/download/v3.2.0/graphics-book-v3.2.0-site.zip) · [GitHub 源码](https://github.com/BITnene465/graphics-book)
 
-**v3.1.3 · 从基础到进阶**，包含 **39 章、150 个聚焦演示、15 个综合演示、35 道基础编程练习**，另有综合渲染实践、数学补充和统一术语索引。面向会编程、接触过少量线性代数的读者。从像素与空间建立共同基础，再进入几何处理、光传输、图像处理、计算摄像、风格化绘制和动画模拟。阅读顺序与先修关系见 [全书规划](docs/expanded-edition.md)，具体算法及教学边界见 [课程对照](docs/course-coverage.md)。v2.1.0 基础篇与 v3.0.0 扩展版保留为固定历史版本。
+**v3.2.0** 共 39 章，含 152 个聚焦演示、15 个综合演示和 35 道基础编程练习。
 
-台灯、小球与桌面连接各个模块：灯臂的关节用于变换与逆向运动学，灯罩用于曲面与网格处理，同一次渲染的像素用于合成、配准、摄像和风格化。首章读取像素，终章比较状态演化后的成像；场景来自同一份可读代码。三角形、频率、线性系统等局部推导仍保留独立算例，具体关系见 [跨章实验设计](docs/narrative-spine.md)。
+- [唱盘朝哪边转？](https://bitnene465.github.io/graphics-book/?chapter=sampling#demo-turntable) 轻拨唱盘，逐帧观察相机记录。每秒拍 12 帧时，为什么前进 30° 看起来像后退 15°？
+- [一条白线为什么消失了？](https://bitnene465.github.io/graphics-book/?chapter=sampling#demo-main) 向右平移四分之一像素。对照采样图、面积参考和放大图，找出漏掉了什么。
+- [一个像素里有什么？](https://bitnene465.github.io/graphics-book/?chapter=pixels#demo-desk-first-image) 从小球边缘的第 70 行、第 116 列出发，查看[它在球面上的位置](https://bitnene465.github.io/graphics-book/?chapter=pipeline#demo-desk-pixel-explained)。再让小球[运动一个周期](https://bitnene465.github.io/graphics-book/?chapter=dynamics#demo-desk-return)，比较三种末帧。
 
-正文按问题、假设、推导、交互与核对组织。进阶章节提供可手算的例子和按需展开的自查提示；数学补充在使用处衔接零空间、最小二乘、奇异值和概率密度。统一记号与术语，明确区分算法的保证、近似和失败条件，避免仅凭画面判断结果是否正确。
+前十五章从图像表示讲到光线追踪。[综合实践](https://bitnene465.github.io/graphics-book/?appendix=capstone)把相机、几何、采样和照明组合成一个小型渲染器。进阶部分分为几何处理、光传输、图像处理、计算摄像、风格化绘制和动画模拟，先修关系见[全书规划](docs/expanded-edition.md)，共享场景见[跨章实验设计](docs/narrative-spine.md)。
 
 ## 本地阅读
 
-需要 Node.js 22.18 或更新版本，以及 npm。在 `graphic` 目录执行：
+需要 Node.js 22.18 或更新版本，以及 npm。在项目根目录执行以下命令。
 
 ```bash
 npm ci
@@ -23,9 +25,9 @@ npm start
 
 侧栏可在全书目录与本章小节之间切换，也可以收起；模块可独立折叠，当前章所在模块自动展开。页顶提供字号和专注阅读。跨章返回、浏览器后退和刷新会恢复当前标签页中的阅读位置、演示参数、相机及物体状态。正文引用可直接跳转，章末提供前后章入口。
 
-演示嵌在推导旁边。二维图可拖动控制点、平移和围绕指针缩放；三维空间支持直接拖动物体、世界／局部轴柄、吸附和视角罗盘。参数数值可拖动微调或点击精确输入，编辑支持撤销重做。“对照”并排显示算法成像与空间视图。未激活演示时滚轮正常阅读，成像质量和操作说明按需展开；窄屏将次要动作收进菜单，多面板图解改为视图切换。完整约定见 [交互说明](docs/interaction.md)。
+演示嵌在推导旁边。二维图可拖动控制点、平移和围绕指针缩放；三维空间支持直接拖动物体、世界／局部轴柄、吸附和视角罗盘。参数数值可拖动微调或点击精确输入，编辑支持撤销重做。“对照”并排显示算法成像与空间视图。未激活演示时滚轮正常阅读，成像质量和操作说明按需展开；窄屏将次要动作收进菜单，相关的对照图保持并排，其他多视图图解可切换面板。完整约定见 [交互说明](docs/interaction.md)。
 
-基础篇的综合渲染在 Web Worker 中进行：拖动时先生成低分辨率预览，停止操作后补齐所选分辨率。进阶聚焦图解采用小规模 CPU 计算，几何空间子图支持直接拖动旋转；路径追踪采用有限像素和样本，保留可观察的噪声。首次访问需要下载静态资源，本版本没有额外的离线缓存层。
+基础篇的综合渲染在 Web Worker 中进行：拖动时先生成低分辨率预览，停止操作后补齐所选分辨率。进阶聚焦图解采用小规模 CPU 计算，几何空间子图支持直接拖动旋转；路径追踪采用有限像素和样本，保留可观察的噪声。
 
 ## 算法在哪里
 
@@ -72,7 +74,7 @@ npm run check                       # 测试 + 教材完整性 + 类型检查与
 
 基础篇的练习文件是各章的 `exercises.ts`。其中的 35 处 TODO 是留给读者的任务；运行中的教材算法与 `solutions.ts` 已完整实现。学生练习未完成时，该章练习命令会失败并指明函数；`npm test` 默认验证参考实现。
 
-测试包含独立手算、边界、不变量、图形参数范围及实际渲染检查。它们不构成对所有输入或设备的正确性证明。界面检查与环境记录见 [验收记录](docs/verification.md)；相机和纹理两章的修订依据与实际读数见 [模拟试读记录](docs/reader-study-v3.1.3.md)。
+测试包含独立手算、边界、不变量、图形参数范围及实际渲染检查。界面检查与环境记录见 [验收记录](docs/verification.md)；相机和纹理两章的修订依据与实际读数见 [模拟试读记录](docs/reader-study-v3.1.3.md)。
 
 综合项目可以单独运行：
 
@@ -89,7 +91,7 @@ npm run build
 npm run preview -- --port 5018
 ```
 
-固定版本与可直接部署的静态包见 [v3.1.3 Release](https://github.com/BITnene465/graphics-book/releases/tag/v3.1.3)。可用 `git checkout v3.1.3` 还原该版源码；在线站点随后续发布更新，标签与发布包用于保存完成版。
+固定版本与可直接部署的静态包见 [v3.2.0 Release](https://github.com/BITnene465/graphics-book/releases/tag/v3.2.0)。可用 `git checkout v3.2.0` 还原该版源码；在线站点随后续发布更新，标签与发布包用于保存完成版。
 
 将 `dist/` 上传到任意静态站点即可，不需要运行时计算服务。用 HTTP 访问构建结果，不要直接双击 `index.html`。路由使用 `?chapter=camera` 等查询参数，因此不需要服务端路由重写。
 

@@ -69,40 +69,53 @@ export const figures: FigureSpec[] = [
     id: 'alpha-compositing',
     chapter: '11',
     title: '透明表面的叠放顺序',
-    subtitle: '固定两种颜色，交换前后层；混合始终在线性颜色中进行。',
+    subtitle: '左图红层在前，右图蓝层在前。拖动黄环移动两图中的红层。',
     source: '/src/chapters/11-pipeline/core.ts',
-    defaults: { alphaA: 0.5, alphaB: 0.5 },
+    defaults: { alphaA: 0.5, alphaB: 0.5, shift: 0, primary: true },
+    examples: [
+      { label: '红与蓝', params: {} },
+      { label: '红层不透明', params: { alphaA: 1 } },
+      { label: '有色背景', params: { primary: false } },
+    ],
     controls: [
-      slider('alphaA', 'A 不透明度', 0, 1, 0.01),
-      slider('alphaB', 'B 不透明度', 0, 1, 0.01),
+      slider('alphaA', '红层不透明度', 0, 1, 0.01),
+      slider('alphaB', '蓝层不透明度', 0, 1, 0.01),
+      slider('shift', '红层位移', -0.5, 0.5, 0.01),
     ],
     animated: false,
     compute(p) {
-      const d = new Drawing([-2.5, 2.5, -1.2, 1.5]),
-        a: [number, number, number] = [0.05, 0.35, 0.65],
-        b: [number, number, number] = [0.75, 0.25, 0.05],
-        bg: [number, number, number] = [0.93, 0.92, 0.88],
-        aa = number(p, 'alphaA'),
-        ab = number(p, 'alphaB');
-      for (const [i, label] of ['A 在上', 'B 在上'].entries()) {
-        const x = i * 2.5 - 2.3,
-          front = i ? b : a,
-          back = i ? a : b,
-          af = i ? ab : aa,
-          at = i ? aa : ab;
-        rectangle(d, [x, 0], [1.3, 0.8], rgb(sourceOver(back, bg, at)));
-        rectangle(d, [x + 0.5, -0.5], [1.3, 0.8], rgb(sourceOver(front, bg, af)));
-        rectangle(
-          d,
-          [x + 0.5, 0],
-          [0.8, 0.3],
-          rgb(sourceOver(front, sourceOver(back, bg, at), af)),
-        );
-        d.text([x, 1.1], label, palette.ink, 14);
+      const d = new Drawing([-0.08, 4.88, -0.1, 1.98]);
+      const a: [number, number, number] = p.primary ? [1, 0, 0] : [0.8, 0.15, 0.08];
+      const b: [number, number, number] = p.primary ? [0, 0, 1] : [0.06, 0.3, 0.75];
+      const bg: [number, number, number] = p.primary ? [0, 0, 0] : [0.025, 0.033, 0.045];
+      const aa = number(p, 'alphaA'),
+        ab = number(p, 'alphaB'),
+        shift = number(p, 'shift');
+      const red = sourceOver(a, bg, aa),
+        blue = sourceOver(b, bg, ab);
+      const redFront = sourceOver(a, blue, aa),
+        blueFront = sourceOver(b, red, ab);
+      for (const [x, label, color] of [
+        [0, '红层在前', redFront],
+        [2.5, '蓝层在前', blueFront],
+      ] as const) {
+        rectangle(d, [x, 0], [2.3, 1.56], rgb(bg));
+        rectangle(d, [x + 0.12, 0.57], [1.4, 0.85], rgb(blue));
+        rectangle(d, [x + 0.6 + shift, 0.14], [1.1, 0.85], rgb(red));
+        const left = Math.max(0.12, 0.6 + shift),
+          right = Math.min(1.52, 1.7 + shift);
+        rectangle(d, [x + left, 0.57], [right - left, 0.42], rgb(color));
+        d.text([x, 1.79], label, palette.ink, 13);
+        d.handle([x + 1.15 + shift, 0.35], 'shift', '红层', {
+          axes: [0],
+          limits: [-0.5, 0.5, 0, 1],
+          mapping: { offset: [x + 1.15, 0], scale: [1, 1] },
+          step: 0.01,
+        });
       }
       d.values = {
-        'A over B': sourceOver(a, sourceOver(b, bg, ab), aa),
-        'B over A': sourceOver(b, sourceOver(a, bg, aa), ab),
+        '红在前 · 重叠区': redFront.map((v) => Number(v.toFixed(5))).join('  '),
+        '蓝在前 · 重叠区': blueFront.map((v) => Number(v.toFixed(5))).join('  '),
       };
       d.formula = 'C_{out}=\\alpha C_{src}+(1-\\alpha)C_{dst}';
       return d.result();

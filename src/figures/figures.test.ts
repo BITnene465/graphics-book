@@ -18,7 +18,7 @@ for (const directory of directories) {
 }
 test('教材的聚焦演示均有实际计算实现，编号没有重复', async () => {
   const ids = specs.filter((s) => s.id !== 'main').map((s) => s.id);
-  ids.push('camera-framing');
+  ids.push('camera-framing', 'turntable');
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.length >= 79, '基础篇完成版的聚焦演示不能丢失');
   const files = await readdir(path.join(root, 'content'), { recursive: true });
@@ -104,4 +104,55 @@ test('双目视线退化与同色抠图显示不可识别，而不是伪造数�
   const ambiguous = matting.compute({ ...matting.defaults, contrast: 0 }, 1);
   assert.match(String(ambiguous.values.状态), /不能由 C 恢复/);
   assert.equal(ambiguous.items.filter((item) => item.kind === 'raster').length, 1);
+});
+
+test('每个算例都能从默认参数独立复现，选项和取值有效', () => {
+  for (const spec of specs) {
+    for (const e of spec.examples ?? []) {
+      const name = [spec.chapter, spec.id, e.label].join('/');
+      for (const key of Object.keys(e.params)) assert.ok(key in spec.defaults, name);
+      const params = { ...spec.defaults, ...e.params };
+      for (const c of spec.controls) {
+        const v = params[c.key];
+        if ('options' in c)
+          assert.ok(
+            c.options.some((o) => o.value === v),
+            name,
+          );
+        else assert.ok(typeof v === 'number' && v >= c.min && v <= c.max, name);
+      }
+      const frame = spec.compute(params, e.progress ?? spec.initialProgress ?? 1);
+      assert.ok(frame.items.length > 0, name);
+      for (const item of frame.items)
+        assert.ok(('points' in item ? item.points.flat() : item.at).every(Number.isFinite), name);
+    }
+  }
+});
+
+test('重心插值和深度精度算例与正文读数一致', () => {
+  const tri = specs.find((s) => s.chapter === '04' && s.id === 'main')!;
+  const hand = tri.compute({ ...tri.defaults, ...tri.examples![0].params }, 1).values;
+  assert.deepEqual(hand['线性 RGB'], [0.5, 0.25, 0.25]);
+  assert.deepEqual(hand['sRGB / 8 位'], [188, 137, 137]);
+  const depth = specs.find((s) => s.id === 'depth-precision')!;
+  for (const d of [2, 10]) {
+    const v = depth.compute({ ...depth.defaults, distance: d }, 1).values;
+    assert.ok(Math.abs(Number(v.一阶估计) - (0.99 * d * d) / 255) < 1e-10);
+  }
+});
+
+test('圆盘轮廓的中心样本和面积估计，红蓝两层的混合顺序', () => {
+  const disk = specs.find((s) => s.chapter === '01' && s.id === 'main')!;
+  const red = disk.examples!.map((e) => {
+    const frame = disk.compute({ ...disk.defaults, ...e.params }, 1);
+    return Number((frame.values['线性 RGB'] as number[])[0].toFixed(5));
+  });
+  assert.deepEqual(red, [0.025, 1, 0.5125]);
+  const samples = specs.find((s) => s.id === 'pixel-sampling')!;
+  assert.equal(samples.compute(samples.defaults, 1).values.命中, 5);
+  const blend = specs.find((s) => s.id === 'alpha-compositing')!;
+  const colors = blend.compute(blend.defaults, 1).values;
+  assert.equal(colors['红在前 · 重叠区'], '0.5  0  0.25');
+  assert.equal(colors['蓝在前 · 重叠区'], '0.25  0  0.5');
+  assert.deepEqual(blend.compute({ ...blend.defaults, shift: 0.5 }, 1).values, colors);
 });

@@ -1,3 +1,4 @@
+import { encodeRgba } from '../chapters/01-pixels/core.ts';
 import { Drawing } from '../figures/drawing.ts';
 import { imagePanel } from '../figures/advanced.ts';
 import { slider, choice, number, vec2 } from '../figures/spec.ts';
@@ -11,8 +12,14 @@ export const openingDefaults = { size: 192, probe: [0.32, -0.1] };
 export const opening: FigureSpec = {
   id: 'desk-first-image',
   chapter: '01',
-  title: '台灯、小球与桌面',
-  subtitle: '拖动探针回读像素；改变数组尺寸，保留同一场景和构图。',
+  title: '球的轮廓在哪里？',
+  subtitle: '拖动黄环，观察放大图正中的像素怎样变色。',
+  pairedImages: true,
+  examples: [
+    { label: '球的边缘', params: {} },
+    { label: '桌上光斑', params: { probe: [-0.06, -0.36] } },
+    { label: '灯臂', params: { probe: [-0.32, 0.25] } },
+  ],
   source: '/src/book-scene/render.ts',
   defaults: openingDefaults,
   animated: false,
@@ -30,7 +37,8 @@ export const opening: FigureSpec = {
     d.values = {
       '行 / 列': [probe.row, probe.col],
       线性RGB: probe.rgb,
-      数组位置: `3 × (${probe.row} × ${p.size} + ${probe.col})`,
+      'sRGB / 8 位': [...encodeRgba(probe.rgb).slice(0, 3)],
+      数组起点: 3 * (probe.row * number(p, 'size') + probe.col),
     };
     return d.result();
   },
@@ -109,6 +117,12 @@ export const pipeline: FigureSpec = {
   source: '/src/book-scene/render.ts',
   animated: false,
   defaults: { ...openingDefaults, mode: 'lit' },
+  pairedImages: true,
+  examples: [
+    { label: '球的边缘', params: {} },
+    { label: '同一处的反射率', params: { mode: 'albedo' } },
+    { label: '同一处的法线', params: { mode: 'normal' } },
+  ],
   controls: [
     choice('mode', '检查量', [
       ['lit', '成像'],
@@ -127,7 +141,7 @@ export const pipeline: FigureSpec = {
     d.values = {
       对象: q.object,
       '行 / 列': [q.row, q.col],
-      线性RGB: q.rgb,
+      [p.mode === 'lit' ? '线性RGB' : '显示前的 RGB']: q.rgb,
       世界位置: q.face < 0 ? '背景无表面' : q.world,
       法线: q.face < 0 ? '不适用' : q.normal,
       UV: q.face < 0 ? '不适用' : q.uv,

@@ -22,7 +22,7 @@
 | 世界点 → 光源可见率 | [10 · shadowQuery](/src/chapters/10-shadows/core.ts) | 先比较深度，再平均比较结果 |
 | 线性颜色 → 显示像素 | [01 · encodeRgba](/src/chapters/01-pixels/core.ts) | 光照与采样在线性域完成，最后编码 |
 
-算法成像由这些 TypeScript 函数在 Web Worker 内计算。空间视图用 Three.js 提供相机与物体操作；两者共享几何和相机，但空间视图的近似材质不承担教学数值验证。
+算法成像由这些 TypeScript 函数在 Web Worker 内计算。空间视图用 Three.js 提供相机与物体操作；两种视图共享几何和相机。空间视图使用近似材质，核对颜色时请读取算法成像的像素值。
 
 ## 2 · 检查一个像素
 
@@ -55,7 +55,7 @@ npm run render -- --size 384 --samples 2 --out outputs/capstone-4spp
 2. **阴影偏移与过滤。** 将 PCF 改为硬阴影，再逐渐增加偏移。辨认自遮挡与接触阴影脱离的不同表现。PCF 平滑深度比较的结果，并没有模拟面光源。
 3. **线性域与显示域。** 对同一组样本，分别平均线性值和显示编码值。用[第 01 章](?chapter=pixels)的黑白各半手算作为独立参照，不能仅凭画面“看起来平滑”判断正确性。
 
-`src/capstone/core.test.ts` 检查实际像素回读、提交次序，以及固定输出尺寸的线性平均。运行 `npm test` 可复现这些检查；它们证明所列性质，不能替代对任意场景的数值分析。
+`src/capstone/core.test.ts` 检查实际像素回读、提交次序，以及固定输出尺寸的线性平均。运行 `npm test` 可复现这些检查。
 
 ## 5 · 本实践的边界
 

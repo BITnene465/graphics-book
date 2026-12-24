@@ -30,7 +30,7 @@ $$
 
 经典后向能量只衡量当前被删除像素的能量。前向能量进一步估计删除后新相邻像素之间会产生多大的差异；目标已经改变，不能只换个显示颜色。
 
-插缝可以扩大图像，但需记录多条不同缝并插值新增像素，反复复制同一条低代价缝容易形成带状伪影。[Avidan 与 Shamir 的原始工作](https://cris.tau.ac.il/en/publications/seam-carving-for-content-aware-image-resizing/)将路径删除和插入用于内容感知尺寸调整。本书核心实现竖直删缝，横向可通过转置复用；未实现前向能量和多缝插入。
+插缝可以扩大图像，但需记录多条不同缝并插值新增像素，反复复制同一条低代价缝容易形成带状伪影。[Avidan 与 Shamir 的原始工作](https://cris.tau.ac.il/en/publications/seam-carving-for-content-aware-image-resizing/)将路径删除和插入用于内容感知尺寸调整。将图像转置，调用同一个竖直删缝函数，再把结果转置回来，就能删去横缝。
 
 ## 4 · 网格形变与视频是更一般的问题
 

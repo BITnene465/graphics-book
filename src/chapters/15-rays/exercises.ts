@@ -10,11 +10,11 @@ export function closestSphereT(
   tMin = 1e-5,
   tMax = Infinity,
 ): number | null {
-  // TODO：按上方约定实现，并运行 npm run exercise -- 12。
+  // TODO：按上方约定实现，并运行 npm run exercise -- 15。
   throw new Error('尚未完成 closestSphereT');
 }
 /** 输入法线为单位向量；反射保留方向向量的长度。 */
 export function reflected(direction: Vec3, normal: Vec3): Vec3 {
-  // TODO：按上方约定实现，并运行 npm run exercise -- 12。
+  // TODO：按上方约定实现，并运行 npm run exercise -- 15。
   throw new Error('尚未完成 reflected');
 }

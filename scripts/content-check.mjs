@@ -15,6 +15,14 @@ const chapterKeys = new Map(chapters.map((chapter) => [chapterKey(chapter), chap
 for (const chapter of chapters) {
   const lesson = `content/${chapter.module}/${chapter.slug}/lesson.md`;
   if (!existsSync(lesson)) issues.push(`目录章节缺少正文：${lesson}`);
+  const exercises = `src/chapters/${chapter.slug}/exercises.ts`;
+  if (existsSync(exercises)) {
+    for (const file of [exercises, lesson]) {
+      if (!existsSync(file)) continue;
+      for (const match of readFileSync(file, 'utf8').matchAll(/npm run exercise -- (\d+)/g))
+        if (match[1] !== chapter.id) issues.push(`${file}: 练习命令应使用 ${chapter.id}`);
+    }
+  }
 }
 for (const file of walk('content')) {
   const source = readFileSync(file, 'utf8'),
